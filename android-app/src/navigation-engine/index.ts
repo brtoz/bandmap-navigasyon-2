@@ -1,0 +1,10 @@
+export { NavigationEngine } from './NavigationEngine';
+export type { EngineUpdate, NavigationEvent } from './NavigationEngine';
+export { DEFAULT_ENGINE_CONFIG } from './config';
+export type { EngineConfig } from './config';
+export { snapToRoute, stepIndexAt } from './progress';
+export { simulateTrip } from './simulator';
+export { BandUpdatePolicy, displayDistance } from './bandUpdatePolicy';
+export type { BandNavMessage, BandStopMessage } from './bandUpdatePolicy';
+export { buildBandMap, BAND_MAP, METRES_PER_PIXEL } from './bandMap';
+export type { BandMap } from './bandMap';

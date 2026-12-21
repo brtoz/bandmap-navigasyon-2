@@ -1,0 +1,14 @@
+{
+  "name": "bandmap-poc-band",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BandMap Phase 0 proof of concept: Vela JS quick app that shows navigation text received from the Android companion over system.interconnect",
+  "scripts": {
+    "icons": "python3 tools/gen_icons.py",
+    "build": "aiot build",
+    "release": "aiot release"
+  },
+  "devDependencies": {
+    "aiot-toolkit": "2.0.5"
+  }
+}
