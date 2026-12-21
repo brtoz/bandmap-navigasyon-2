@@ -120,8 +120,17 @@ export default function NavigateScreen() {
                 {formatDistance(nav.distanceRemaining)} · {nav.eta !== null ? formatClock(nav.eta) : '--:--'}
               </Text>
             </View>
+            {nav.speed.limitKmh !== undefined ? (
+              <View style={styles.limit} accessibilityLabel={`${t('speedLimit')} ${nav.speed.limitKmh}`}>
+                <Text style={styles.limitValue}>{nav.speed.limitKmh}</Text>
+              </View>
+            ) : null}
             <View style={styles.speed}>
-              <Text style={styles.speedValue}>{Math.round(nav.speed.kmh)}</Text>
+              <Text
+                style={[
+                  styles.speedValue,
+                  nav.speed.limitKmh !== undefined && nav.speed.kmh > nav.speed.limitKmh + 3 && { color: colors.danger },
+                ]}>{Math.round(nav.speed.kmh)}</Text>
               <Text style={styles.speedUnit}>{t('kmh')}</Text>
             </View>
             <PrimaryButton label={t('stop')} icon="close" tone="danger" onPress={stop} />
@@ -155,6 +164,11 @@ const styles = StyleSheet.create({
   statValue: { color: colors.text, fontSize: 28, fontWeight: '800' },
   statLabel: { color: colors.textMuted, fontSize: 16, marginTop: 2 },
   speed: { alignItems: 'center', minWidth: 56 },
+  limit: {
+    width: 44, height: 44, borderRadius: 22, borderWidth: 4, borderColor: '#D93025', backgroundColor: '#FFFFFF',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  limitValue: { color: '#111111', fontSize: 16, fontWeight: '800' },
   speedValue: { color: colors.text, fontSize: 28, fontWeight: '800' },
   speedUnit: { color: colors.textMuted, fontSize: 13 },
 });

@@ -1,15 +1,17 @@
-import { Camera, GeoJSONSource, Layer, Map, Marker } from '@maplibre/maplibre-react-native';
+import { Camera, GeoJSONSource, Layer, Map, Marker, RasterDEMSource } from '@maplibre/maplibre-react-native';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { MAP } from '@/config';
+import { MAP, TERRAIN } from '@/config';
+import { useSettings } from '@/store/settingsStore';
 import { colors } from '@/theme';
 
-import { boundsOf, routeFeatures, type MapViewProps } from './MapView.types';
+import { boundsOf, HILLSHADE_BELOW_LAYER, HILLSHADE_PAINT, routeFeatures, type MapViewProps } from './MapView.types';
 
-/** The phone map: MapLibre Native with OpenStreetMap vector tiles. */
+/** The phone map: MapLibre Native with OpenStreetMap vector tiles and optional terrain shading. */
 export function MapView({ style, camera, routes, position, destination, onCenterChange, padding }: MapViewProps) {
   const data = useMemo(() => routeFeatures(routes ?? []), [routes]);
+  const terrain = useSettings((s) => s.map.terrain);
   const cameraProps = useMemo(() => {
     switch (camera.kind) {
       case 'center':
@@ -45,6 +47,17 @@ export function MapView({ style, camera, routes, position, destination, onCenter
             : undefined
         }>
         <Camera {...cameraProps} />
+        {terrain ? (
+          <RasterDEMSource
+            id="bandmap-terrain"
+            tiles={[...TERRAIN.tiles]}
+            tileSize={TERRAIN.tileSize}
+            maxzoom={TERRAIN.maxZoom}
+            encoding="terrarium"
+            attribution={TERRAIN.attribution}>
+            <Layer id="bandmap-hillshade" type="hillshade" beforeId={HILLSHADE_BELOW_LAYER} paint={HILLSHADE_PAINT} />
+          </RasterDEMSource>
+        ) : null}
         <GeoJSONSource id="bandmap-routes" data={data}>
           <Layer
             id="bandmap-route-casing"

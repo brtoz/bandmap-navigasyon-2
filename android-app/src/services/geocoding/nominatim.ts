@@ -1,5 +1,7 @@
 import type { LatLng, Place } from '@/types';
 
+import { isAbort } from '../throttle';
+import { withTimeout } from '../timeout';
 import { GeocodingError, type GeocodingProvider, type SearchOptions } from './GeocodingProvider';
 
 interface NominatimItem {
@@ -17,6 +19,8 @@ export interface NominatimOptions {
   /** Preferred result language, e.g. "tr". */
   language?: string;
   fetchImpl?: typeof fetch;
+  /** How long to wait for an answer before giving up on the server. */
+  timeoutMs?: number;
   /** Minimum time between two requests in milliseconds. The public server asks for 1000. */
   minIntervalMs?: number;
   now?: () => number;
@@ -86,21 +90,22 @@ export class NominatimGeocodingProvider implements GeocodingProvider {
       if (wait > 0) await sleep(wait);
       if (signal?.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
       this.lastRequestAt = now();
-      let response: Response;
       try {
-        response = await (this.options.fetchImpl ?? fetch)(url, {
-          signal,
-          headers: {
-            'User-Agent': this.options.userAgent,
-            ...(this.options.language ? { 'Accept-Language': this.options.language } : {}),
-          },
+        return await withTimeout(this.options.timeoutMs ?? 10_000, signal, async (requestSignal) => {
+          const response = await (this.options.fetchImpl ?? fetch)(url, {
+            signal: requestSignal,
+            headers: {
+              'User-Agent': this.options.userAgent,
+              ...(this.options.language ? { 'Accept-Language': this.options.language } : {}),
+            },
+          });
+          if (!response.ok) throw new GeocodingError(`The search service answered with status ${response.status}`, 'bad_response');
+          return (await response.json()) as unknown;
         });
       } catch (e) {
-        if ((e as Error).name === 'AbortError') throw e;
+        if (isAbort(e) || e instanceof GeocodingError) throw e;
         throw new GeocodingError('Could not reach the search service', 'network');
       }
-      if (!response.ok) throw new GeocodingError(`The search service answered with status ${response.status}`, 'bad_response');
-      return response.json();
     };
     const result = this.queue.then(run, run);
     this.queue = result.catch(() => undefined);

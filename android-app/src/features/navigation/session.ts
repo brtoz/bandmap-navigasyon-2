@@ -22,6 +22,7 @@ class NavigationSession {
   private policy: BandUpdatePolicy | null = null;
   private subscription: LocationSubscription | null = null;
   private rerouteAbort: AbortController | null = null;
+  private detailsAbort: AbortController | null = null;
   private lastRerouteAt = 0;
   private running = false;
   private lastBandAttemptAt = 0;
@@ -43,6 +44,7 @@ class NavigationSession {
     store.setActiveRoute(route);
     store.setNav(this.engine.getState());
     store.setRerouting(false);
+    this.loadDetails(route);
 
     const provider: LocationProvider = simulate
       ? new SimulatedLocationProvider(route, SIMULATION_SPEED[route.mode], 4)
@@ -63,6 +65,8 @@ class NavigationSession {
     this.subscription = null;
     this.rerouteAbort?.abort();
     this.rerouteAbort = null;
+    this.detailsAbort?.abort();
+    this.detailsAbort = null;
     if (this.policy && band.getConnection().status === 'connected') void band.sendNavigation({ t: 'stop' });
     this.engine.stop();
     this.policy = null;
@@ -117,6 +121,31 @@ class NavigationSession {
     void band.connect();
   }
 
+  /**
+   * Fetches speed limits and side roads for the route being driven, in the background. The
+   * trip never waits for them and works without them.
+   */
+  private loadDetails(route: NavigationRoute): void {
+    this.detailsAbort?.abort();
+    this.detailsAbort = null;
+    if (!routing.getRouteDetails) return;
+    const abort = new AbortController();
+    this.detailsAbort = abort;
+    routing
+      .getRouteDetails(route, abort.signal)
+      .then((details) => {
+        if (!details || !this.running || abort.signal.aborted) return;
+        const updated = this.engine.addRouteDetails(route.id, details);
+        if (updated) useNavigation.getState().setActiveRoute(updated);
+      })
+      .catch(() => {
+        // Optional data: without it the band shows no limit sign and no side-road stubs.
+      })
+      .finally(() => {
+        if (this.detailsAbort === abort) this.detailsAbort = null;
+      });
+  }
+
   private async reroute(fix: LocationData): Promise<void> {
     const current = this.engine.getRoute();
     const now = Date.now();
@@ -126,6 +155,10 @@ class NavigationSession {
     this.rerouteAbort = abort;
     const store = useNavigation.getState();
     store.setRerouting(true);
+    // Details of the route being left are worthless now and would hold up the queue.
+    const detailsCancelled = this.detailsAbort !== null;
+    this.detailsAbort?.abort();
+    this.detailsAbort = null;
     try {
       const [route] = await routing.getRoutes({
         origin: fix,
@@ -140,8 +173,10 @@ class NavigationSession {
       this.policy?.reset();
       store.setActiveRoute(route);
       store.setNav(this.engine.getState());
+      this.loadDetails(route);
     } catch {
       // Stay on the old route; the next off-route fix after the retry delay tries again.
+      if (this.running && !abort.signal.aborted && detailsCancelled) this.loadDetails(current);
     } finally {
       if (this.rerouteAbort === abort) this.rerouteAbort = null;
       if (this.running) useNavigation.getState().setRerouting(false);

@@ -3,10 +3,11 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef } from 'react';
 import { View } from 'react-native';
 
-import { MAP } from '@/config';
+import { MAP, TERRAIN } from '@/config';
+import { useSettings } from '@/store/settingsStore';
 import { colors } from '@/theme';
 
-import { boundsOf, routeFeatures, type MapViewProps } from './MapView.types';
+import { boundsOf, HILLSHADE_BELOW_LAYER, HILLSHADE_PAINT, routeFeatures, type MapViewProps } from './MapView.types';
 
 // Metro cannot bundle MapLibre's worker module, so it is served as a static file
 // (copied into public/ by `npm run web:worker`).
@@ -28,12 +29,14 @@ export function MapView({ style, camera, routes, position, destination, onCenter
   const map = useRef<maplibregl.Map | null>(null);
   const ready = useRef(false);
   const markers = useRef<{ position?: maplibregl.Marker; destination?: maplibregl.Marker }>({});
-  const latest = useRef({ camera, routes, position, destination, onCenterChange, padding });
+  const terrain = useSettings((s) => s.map.terrain);
+  const latest = useRef({ camera, routes, position, destination, onCenterChange, padding, terrain });
 
   const apply = () => {
     const m = map.current;
     if (!m || !ready.current) return;
     const p = latest.current;
+    if (m.getLayer('bandmap-hillshade')) m.setLayoutProperty('bandmap-hillshade', 'visibility', p.terrain ? 'visible' : 'none');
     (m.getSource('bandmap-routes') as maplibregl.GeoJSONSource | undefined)?.setData(routeFeatures(p.routes ?? []));
 
     for (const key of ['position', 'destination'] as const) {
@@ -71,6 +74,17 @@ export function MapView({ style, camera, routes, position, destination, onCenter
     const m = new maplibregl.Map({ container: container.current, style: MAP.styleUrl, center: [28.98, 41.03], zoom: 11, attributionControl: { compact: true } });
     map.current = m;
     m.on('load', () => {
+      m.addSource('bandmap-terrain', {
+        type: 'raster-dem', tiles: [...TERRAIN.tiles], tileSize: TERRAIN.tileSize, maxzoom: TERRAIN.maxZoom,
+        encoding: 'terrarium', attribution: TERRAIN.attribution,
+      });
+      m.addLayer(
+        {
+          id: 'bandmap-hillshade', type: 'hillshade', source: 'bandmap-terrain', paint: { ...HILLSHADE_PAINT },
+          layout: { visibility: latest.current.terrain ? 'visible' : 'none' },
+        },
+        m.getLayer(HILLSHADE_BELOW_LAYER) ? HILLSHADE_BELOW_LAYER : undefined,
+      );
       m.addSource('bandmap-routes', { type: 'geojson', data: routeFeatures([]) });
       m.addLayer({
         id: 'bandmap-route-casing', type: 'line', source: 'bandmap-routes',
@@ -101,7 +115,7 @@ export function MapView({ style, camera, routes, position, destination, onCenter
   }, []);
 
   useEffect(() => {
-    latest.current = { camera, routes, position, destination, onCenterChange, padding };
+    latest.current = { camera, routes, position, destination, onCenterChange, padding, terrain };
     apply();
   });
 

@@ -1,6 +1,8 @@
 import type { LatLng, ManeuverType, NavigationRoute, RouteCrossing, RouteStep, TravelMode } from '@/types';
 import { cumulativeDistances } from '@/utils/geo';
 
+import { isAbort, Throttle } from '../throttle';
+import { withTimeout } from '../timeout';
 import { RoutingError, type RouteRequest, type RoutingProvider } from './RoutingProvider';
 
 interface OsrmManeuver {
@@ -136,7 +138,11 @@ export interface OsrmOptions {
   /** Base URL per travel mode, without a trailing slash. A mode without a URL is unsupported. */
   baseUrls: Partial<Record<TravelMode, string>>;
   fetchImpl?: typeof fetch;
+  /** How long to wait for an answer before giving up on the server. */
+  timeoutMs?: number;
   userAgent?: string;
+  /** Shared with other providers that use the same operator's servers. */
+  throttle?: Throttle;
 }
 
 const PROFILE: Record<TravelMode, string> = { driving: 'driving', cycling: 'cycling', walking: 'foot' };
@@ -150,7 +156,10 @@ export class OsrmRoutingProvider implements RoutingProvider {
   readonly modes: readonly TravelMode[];
   private counter = 0;
 
+  private throttle: Throttle;
+
   constructor(private options: OsrmOptions) {
+    this.throttle = options.throttle ?? new Throttle(1000);
     this.modes = (Object.keys(options.baseUrls) as TravelMode[]).filter((m) => options.baseUrls[m]);
   }
 
@@ -166,22 +175,23 @@ export class OsrmRoutingProvider implements RoutingProvider {
     }
     const url = `${base}/route/v1/${PROFILE[request.mode]}/${coords}?${params.join('&')}`;
 
-    let response: Response;
-    try {
-      response = await (this.options.fetchImpl ?? fetch)(url, {
-        signal: request.signal,
-        headers: this.options.userAgent ? { 'User-Agent': this.options.userAgent } : undefined,
-      });
-    } catch (e) {
-      if ((e as Error).name === 'AbortError') throw e;
-      throw new RoutingError('Could not reach the routing service', 'network');
-    }
-
     let body: OsrmResponse;
     try {
-      body = (await response.json()) as OsrmResponse;
-    } catch {
-      throw new RoutingError(`The routing service answered with status ${response.status}`, 'bad_response');
+      body = await this.throttle.run(() => withTimeout(this.options.timeoutMs ?? 10_000, request.signal, async (signal) => {
+        const response = await (this.options.fetchImpl ?? fetch)(url, {
+          signal,
+          headers: this.options.userAgent ? { 'User-Agent': this.options.userAgent } : undefined,
+        });
+        try {
+          return (await response.json()) as OsrmResponse;
+        } catch (e) {
+          if (isAbort(e)) throw e;
+          throw new RoutingError(`The routing service answered with status ${response.status}`, 'bad_response');
+        }
+      }), request.signal);
+    } catch (e) {
+      if (isAbort(e) || e instanceof RoutingError) throw e;
+      throw new RoutingError('Could not reach the routing service', 'network');
     }
     if (body.code === 'NoRoute' || body.code === 'NoSegment') {
       throw new RoutingError('No route was found between these two places', 'no_route');

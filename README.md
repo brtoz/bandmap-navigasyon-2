@@ -25,9 +25,11 @@ Telefon (uygulamanın tarayıcı sürümünden ekran görüntüleri):
 
 **Telefon uygulaması**
 
-- Adres ve yer arama, haritadan nokta seçme, son gidilenler
+- Adres ve yer arama (yazarken öneri), haritadan nokta seçme, son gidilenler
 - Araba, bisiklet ve yaya için rota; alternatif rotalar
 - Adım adım navigasyon: dönüş oku, mesafe, sokak adı, kalan süre, varış saati, hız
+- Araba rotasında hız sınırı levhası (haritada sınır kayıtlıysa); sınır 3 km/sa'ten fazla aşılınca hız kırmızı olur
+- Haritada arazi gölgesi (ayarlardan kapatılabilir)
 - Rotadan çıkınca otomatik yeniden rota
 - Hareket etmeden denemek için yolculuk simülasyonu
 - Türkçe arayüz (cihaz İngilizce ise İngilizce), metrik birimler
@@ -35,7 +37,7 @@ Telefon (uygulamanın tarayıcı sürümünden ekran görüntüleri):
 **Bileklik uygulaması**
 
 - Harita görünümü: önünüzdeki rota, çevredeki binalar, yan sokak çıkışları ve dönüşte yön oku; gidiş yönüne göre döner
-- Ayrıntı görünümü: büyük dönüş oku, mesafe, sokak adı, hız
+- Ayrıntı görünümü: büyük dönüş oku, mesafe, sokak adı, hız, hız sınırı
 - Kalan süre, kalan mesafe, varış saati ve ilerleme çubuğu
 - Dönüşlere yaklaşırken titreşim
 - Ekrana dokunarak (ya da yukarı/aşağı kaydırarak) iki görünüm arasında geçiş
@@ -44,11 +46,13 @@ Telefon (uygulamanın tarayıcı sürümünden ekran görüntüleri):
 
 | Parça | Durum |
 |---|---|
-| Telefon uygulaması | Gerçek bir telefonda çalışıyor. Gerçek GPS ile bir yolculuk henüz denenmedi; simülasyonla denendi |
+| Telefon uygulaması | Gerçek bir telefonda çalışıyor. Önceki bir sürümle gerçek GPS yolculuğu yapıldı |
 | Telefon → bileklik bağlantısı | Global Xiaomi Smart Band 11'de çalışıyor (Mi Fitness üzerinden, cihaz kimliğiyle) |
 | Bileklik uygulaması | Bileklikte çalışıyor: harita, Türkçe harfler ve gerçek GPS ile bir yolculuk görüldü. Son sürümdeki bina blokları, yön oku, navigasyon işaretçisi ve büyütülmüş yazılar önizlemede doğrulandı, bileklikte henüz görülmedi |
 | Arka planda navigasyon | Yok. Navigasyon yalnızca uygulama ekrandayken çalışıyor |
-| Hız sınırı ve kamera uyarısı | Yok. Kullanılan rota servisi bu veriyi vermiyor |
+| Arama, rota, hız sınırı (1.4.0) | Valhalla (rota, hız sınırı) testlerle ve tarayıcıda canlı sunucuya karşı doğrulandı. Photon yalnızca kayıtlı yanıtlarla test edildi: deneme ortamından sunucusuna ulaşılamadı, tarayıcı denemesi yedek servis Nominatim ile geçti. İkisi de telefonda ve bileklikte henüz denenmedi |
+| Arazi gölgesi | Tarayıcı sürümünde çalışıyor; telefonda henüz görülmedi |
+| Kamera uyarısı | Yok. Açık kaynaklarda güvenilir kamera verisi yok |
 | Sokak ağının tamamı | Yok. Haritada rota, yan sokak çıkışları ve binalar (dikdörtgen bloklar olarak) var; diğer sokaklar çizilmiyor |
 
 ## Kurulum (kullanıcı)
@@ -114,13 +118,38 @@ Telefon: konum → navigasyon motoru → bileklik mesajı (JSON, ~500 bayt)
             └─ Xiaomi SDK → Mi Fitness → Bluetooth → Bileklik uygulaması
 ```
 
-- Harita ve yer verisi OpenStreetMap'ten gelir: OpenFreeMap (harita), OSRM (rota), Nominatim (arama).
-  Hepsi arayüz arkasındadır ve değiştirilebilir.
+- Harita ve yer verisi OpenStreetMap'ten gelir; servislerin hepsi arayüz arkasındadır ve
+  değiştirilebilir. Hangi servisin ne için kullanıldığı aşağıdaki "Veri kaynakları" bölümündedir.
 - Global Band 11'de Mi Fitness bilekliği üçüncü taraf uygulamalara listelemez ve bileklikten gelen
   yanıtları iletmez. Bu yüzden bağlantı cihaz kimliğiyle kurulur ve tek yönlüdür (telefon → bileklik).
 
 Ayrıntılar: [mimari](docs/ARCHITECTURE.md), [yol haritası](docs/DEVELOPMENT_ROADMAP.md),
 [fizibilite raporu](docs/PHASE0_FEASIBILITY.md).
+
+## Veri kaynakları
+
+Hiçbiri hesap ya da anahtar istemez; uygulamada **Ayarlar → Kaynaklar ve lisanslar** ekranında listelenir.
+
+| Kaynak | Ne için | Lisans |
+|---|---|---|
+| © OpenStreetMap katkıcıları | Yollar, yerler, sokak adları, binalar, hız sınırları | ODbL 1.0 |
+| OpenMapTiles | Harita katman şeması | BSD 3-Clause · CC BY 4.0 |
+| OpenFreeMap | Temel harita karoları; bilekliğe giden bina blokları | MIT |
+| Mapzen Terrain Tiles | Arazi gölgesi (AWS Open Data) | Kaynağa göre değişir; uygulamada listeli |
+| MapLibre | Telefonda harita çizimi | BSD 2-Clause · MIT |
+| Photon (komoot) | Yer arama, yazarken öneri, noktadan adres | Apache 2.0 |
+| Valhalla (FOSSGIS sunucusu) | Rota, alternatifler, hız sınırları, kavşaklardaki yan yollar | MIT |
+| Nominatim, OSRM | Yedek: Photon ya da Valhalla yanıt vermezse | GPL 3.0 · BSD 2-Clause |
+
+**Bilerek kullanılmayanlar** (araştırıldı, nedenleri [mimari belgesinde](docs/ARCHITECTURE.md#data-sources)):
+
+| Kaynak | Neden yok |
+|---|---|
+| Esri World Imagery (uydu) | Anahtarsız adres teknik olarak çalışıyor ama Esri'nin koşulları Esri yazılımı ya da ücretli abonelik istiyor. Lisanslı yol ArcGIS hesabı ve uygulamaya gömülü anahtar gerektirir |
+| Geoapify | API anahtarı zorunlu; APK'ya gömülen anahtar korunamaz |
+| Foursquare OS Places | Veri artık hesap ve belirteçle indiriliyor; sorgulanabilir açık bir servis yok |
+| Overture Maps (yollar, yerler, binalar) · Microsoft Building Footprints | Yalnızca toplu indirme ve "üretimde kullanmayın" notlu deneme karoları var; sunucusuz bir telefon uygulaması için arama ya da rota servisi sunmuyor. Microsoft binaları ayrıca yalnızca toplu dosya olarak yayımlanıyor |
+| MapLibre'nin saat sürümü | Bileklikte çizim alanı (canvas) yok; harita telefonda hesaplanıp kutu ve noktalarla çiziliyor |
 
 ## Tasarım
 
@@ -130,8 +159,12 @@ Ayrıntılar: [mimari](docs/ARCHITECTURE.md), [yol haritası](docs/DEVELOPMENT_R
 
 ## Bilinen sınırlar
 
-- Ücretsiz arama servisi yazarken öneri vermeye izin vermediği için arama, ara tuşuna basınca yapılır.
-- Kullanılan rota sunucusu paylaşımlı bir topluluk sunucusudur; yayın öncesi değiştirilmelidir.
+- Photon ve Valhalla'nın kullanılan sunucuları paylaşımlı topluluk sunucularıdır: az kullanım içindir,
+  kesintisiz çalışma sözü yoktur (Valhalla ve OSRM için toplam en fazla saniyede bir istek). Yayın öncesi kendi sunucunuzla
+  değiştirilmelidir; adresler `android-app/src/config/index.ts` içindedir.
+- Photon yanıt vermezse arama Nominatim'e düşer; o sırada öneriler kapanır ve arama, ara tuşuna basınca yapılır.
+- Hız sınırı yalnızca OpenStreetMap'te kayıtlı yollarda görünür (İstanbul'daki bir deneme rotasında
+  yolun yaklaşık dörtte birinde). Kayıt yoksa levha gösterilmez; tahmin yapılmaz. Rotadan çıkınca da gösterilmez.
 - Bilekliği Mi Fitness'tan kaldırıp yeniden eklerseniz cihaz kimliği ve AstroBox anahtarı değişir.
 - Bileklik uygulaması yalnızca açıkken mesaj alır.
 - Harita mesajları yaklaşık 1 KB ve saniyede en fazla bir tane; bileklikte bunun akıcılığı henüz ölçülmedi.

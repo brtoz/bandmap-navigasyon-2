@@ -51,3 +51,14 @@ export function boundsOf(points: LatLng[]): [number, number, number, number] {
   }
   return [west, south, east, north];
 }
+
+/** Soft hill shading that stays readable on the dark map. */
+export const HILLSHADE_PAINT = {
+  'hillshade-exaggeration': 0.35,
+  'hillshade-shadow-color': 'rgba(0, 0, 0, 0.55)',
+  'hillshade-highlight-color': 'rgba(255, 255, 255, 0.14)',
+  'hillshade-accent-color': 'rgba(0, 0, 0, 0.3)',
+} as const;
+
+/** Style layer the shading goes under, so buildings, roads and names stay on top of it. */
+export const HILLSHADE_BELOW_LAYER = 'building';

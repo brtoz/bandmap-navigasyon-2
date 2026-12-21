@@ -2,14 +2,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { DEFAULT_BAND_DISPLAY_SETTINGS, DEFAULT_NAVIGATION_SETTINGS } from '@/config';
-import type { BandDisplaySettings, NavigationSettings, Place, TravelMode } from '@/types';
+import { DEFAULT_BAND_DISPLAY_SETTINGS, DEFAULT_MAP_SETTINGS, DEFAULT_NAVIGATION_SETTINGS } from '@/config';
+import type { BandDisplaySettings, MapSettings, NavigationSettings, Place, TravelMode } from '@/types';
 
 const MAX_RECENT = 8;
 
 interface SettingsState {
   navigation: NavigationSettings;
   bandDisplay: BandDisplaySettings;
+  map: MapSettings;
   recent: Place[];
   simulate: boolean;
   /** Band device id typed in by the user, for a band Mi Fitness does not list. */
@@ -18,6 +19,7 @@ interface SettingsState {
   updateNavigation(patch: Partial<NavigationSettings>): void;
   toggleAlertDistance(mode: TravelMode, metres: number): void;
   updateBandDisplay(patch: Partial<BandDisplaySettings>): void;
+  updateMap(patch: Partial<MapSettings>): void;
   addRecent(place: Place): void;
   setSimulate(on: boolean): void;
   setBandDeviceId(id: string): void;
@@ -30,6 +32,7 @@ export const useSettings = create<SettingsState>()(
     (set) => ({
       navigation: DEFAULT_NAVIGATION_SETTINGS,
       bandDisplay: DEFAULT_BAND_DISPLAY_SETTINGS,
+      map: DEFAULT_MAP_SETTINGS,
       recent: [],
       simulate: false,
       bandDeviceId: '',
@@ -43,11 +46,12 @@ export const useSettings = create<SettingsState>()(
           return { navigation: { ...s.navigation, alertDistances: { ...s.navigation.alertDistances, [mode]: next } } };
         }),
       updateBandDisplay: (patch) => set((s) => ({ bandDisplay: { ...s.bandDisplay, ...patch } })),
+      updateMap: (patch) => set((s) => ({ map: { ...s.map, ...patch } })),
       addRecent: (place) =>
         set((s) => ({ recent: [place, ...s.recent.filter((p) => p.id !== place.id)].slice(0, MAX_RECENT) })),
       setSimulate: (simulate) => set({ simulate }),
       setBandDeviceId: (bandDeviceId) => set({ bandDeviceId }),
-      reset: () => set({ navigation: DEFAULT_NAVIGATION_SETTINGS, bandDisplay: DEFAULT_BAND_DISPLAY_SETTINGS }),
+      reset: () => set({ navigation: DEFAULT_NAVIGATION_SETTINGS, bandDisplay: DEFAULT_BAND_DISPLAY_SETTINGS, map: DEFAULT_MAP_SETTINGS }),
     }),
     {
       name: 'bandmap-settings',
@@ -59,7 +63,7 @@ export const useSettings = create<SettingsState>()(
         return state as SettingsState;
       },
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ navigation, bandDisplay, recent, simulate, bandDeviceId }) => ({ navigation, bandDisplay, recent, simulate, bandDeviceId }),
+      partialize: ({ navigation, bandDisplay, map, recent, simulate, bandDeviceId }) => ({ navigation, bandDisplay, map, recent, simulate, bandDeviceId }),
     },
   ),
 );

@@ -118,7 +118,8 @@ export class BandUpdatePolicy {
     const along = route ? route.distance - state.distanceRemaining : 0;
     // In map mode the picture changes as the traveller moves: a new message every 3 band pixels.
     const mapStep = mapMode && route ? Math.floor(along / (METRES_PER_PIXEL[route.mode] * 3)) : '';
-    const key = `${state.status}|${maneuver}|${d}|${street}|${mapStep}`;
+    const limit = display.showSpeedLimit ? (state.speed.limitKmh ?? '') : '';
+    const key = `${state.status}|${maneuver}|${d}|${street}|${mapStep}|${limit}`;
 
     const changed = key !== this.lastKey;
     const sinceLast = now - this.lastSentAt;

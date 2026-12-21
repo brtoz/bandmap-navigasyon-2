@@ -212,3 +212,49 @@ describe('BandUpdatePolicy', () => {
     expect(policy.next(state, [], hidden, 10_000)).not.toBeNull();
   });
 });
+
+describe('speed limits', () => {
+  const limited: NavigationRoute = { ...route, speedLimits: [{ from: 300, to: 900, kmh: 50 }] };
+
+  it('reports the posted limit only on the stretch that has one', () => {
+    const engine = new NavigationEngine();
+    engine.setRoute(limited);
+    const seen = new Map<number | undefined, number>();
+    for (const fix of simulateTrip(limited, { speedKmh: 40, intervalMs: 1000 })) {
+      const { state } = engine.update(fix);
+      const along = limited.distance - state.distanceRemaining;
+      if (state.status !== 'navigating') continue;
+      expect(state.speed.limitKmh).toBe(along >= 300 && along < 900 ? 50 : undefined);
+      seen.set(state.speed.limitKmh, (seen.get(state.speed.limitKmh) ?? 0) + 1);
+    }
+    expect(seen.get(50)).toBeGreaterThan(10);
+    expect(seen.get(undefined)).toBeGreaterThan(10);
+  });
+
+  it('accepts details that arrive during the trip without restarting it', () => {
+    const engine = new NavigationEngine();
+    engine.setRoute(route);
+    const fixes = [...simulateTrip(route, { speedKmh: 40, intervalMs: 1000 })];
+    for (const fix of fixes.slice(0, 40)) engine.update(fix);
+    const before = engine.getState().distanceRemaining;
+    expect(engine.getState().speed.limitKmh).toBeUndefined();
+    expect(engine.addRouteDetails('another-route', { crossings: [], speedLimits: [] })).toBeNull();
+    const updated = engine.addRouteDetails(route.id, { crossings: [], speedLimits: [{ from: 0, to: route.distance, kmh: 30 }] });
+    expect(updated?.speedLimits).toHaveLength(1);
+    const { state } = engine.update(fixes[40]);
+    expect(state.speed.limitKmh).toBe(30);
+    expect(state.distanceRemaining).toBeLessThanOrEqual(before);
+  });
+
+  it('keeps the limit through one stray fix and drops it once the route is lost', () => {
+    const engine = new NavigationEngine();
+    engine.setRoute({ ...route, speedLimits: [{ from: 0, to: route.distance, kmh: 50 }] });
+    const fixes = [...simulateTrip(route, { speedKmh: 40, intervalMs: 1000 })].slice(0, 40);
+    for (const fix of fixes.slice(0, 30)) engine.update(fix);
+    expect(engine.update(shift(fixes[30], 300)).state.speed.limitKmh).toBe(50);
+    let state = engine.getState();
+    for (const fix of fixes.slice(31, 36)) state = engine.update(shift(fix, 300)).state;
+    expect(state.status).toBe('off_route');
+    expect(state.speed.limitKmh).toBeUndefined();
+  });
+});

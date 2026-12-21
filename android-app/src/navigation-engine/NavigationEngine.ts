@@ -106,14 +106,15 @@ export class NavigationEngine {
     if (progress.lateral > corridor) {
       this.farFixes += 1;
       if (!lost && this.farFixes >= this.config.offRouteFixes) {
-        this.state = { ...this.state, status: 'off_route', position: toLatLng(fix), distanceFromRoute: progress.lateral };
+        this.state = { ...this.state, status: 'off_route', position: toLatLng(fix), distanceFromRoute: progress.lateral, speed: { kmh: this.smoothedKmh } };
         events.push({ type: 'off_route', distanceFromRoute: progress.lateral });
       } else {
         this.state = {
           ...this.state,
           position: lost ? toLatLng(fix) : this.state.position,
           distanceFromRoute: progress.lateral,
-          speed: { kmh: this.smoothedKmh },
+          // One stray fix does not mean another road: the limit stays until the route is lost.
+          speed: lost ? { kmh: this.smoothedKmh } : { ...this.state.speed, kmh: this.smoothedKmh },
         };
       }
       return { state: this.state, events };
@@ -191,8 +192,26 @@ export class NavigationEngine {
       durationRemaining,
       eta: now + durationRemaining * 1000,
       distanceFromRoute,
-      speed: { kmh: this.smoothedKmh },
+      speed: this.speedAt(route, status),
     };
+  }
+
+  /** Current speed, with the posted limit where the route's map data has one. */
+  private speedAt(route: NavigationRoute, status: NavigationState['status']): NavigationState['speed'] {
+    // Off the route the traveller is on some other road, whose limit is unknown.
+    if (status !== 'navigating') return { kmh: this.smoothedKmh };
+    const span = route.speedLimits?.find((s) => this.along >= s.from && this.along < s.to);
+    return span ? { kmh: this.smoothedKmh, limitKmh: span.kmh } : { kmh: this.smoothedKmh };
+  }
+
+  /**
+   * Adds road details that arrived after navigation began, without restarting progress.
+   * Ignored when the route has been replaced in the meantime.
+   */
+  addRouteDetails(routeId: string, details: Pick<NavigationRoute, 'crossings' | 'speedLimits'>): NavigationRoute | null {
+    if (!this.route || this.route.id !== routeId) return null;
+    this.route = { ...this.route, ...details };
+    return this.route;
   }
 
   /** Uses the provider's speed when present, otherwise derives it from consecutive fixes. */

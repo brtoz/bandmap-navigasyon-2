@@ -19,7 +19,8 @@ poc/                            Phase 0 proof of concept (kept for reference)
 - `navigation-engine/` imports only types and geometry helpers. It has no timers, network or UI,
   so it is tested by feeding it recorded or simulated location fixes.
 - Screens never call a concrete service. `services/index.ts` is the only place that picks
-  implementations (OSRM, Nominatim, device location, band transport).
+  implementations (Valhalla with OSRM behind it, Photon with Nominatim behind it, device location,
+  band transport).
 - The band is optional. The trip session sends to the band only when the link reports
   `connected`; a failed send never affects navigation on the phone.
 
@@ -80,3 +81,46 @@ the band shows is decided on the phone: a field the user switched off is not sen
 Link handling: the app tries to connect when it opens; during a trip a lost link is retried every
 15 s; three failed sends in a row, or Mi Fitness stopping, mark the link as lost. The band shows
 `NO PHONE` when the link closes or no message arrives for 25 s.
+
+## Data sources
+
+Researched in December 2026 against the services' own documentation and live requests.
+
+Used:
+
+| Source | Used for | How |
+|---|---|---|
+| OpenStreetMap | All road, place, building and speed-limit data | Through the services below |
+| OpenFreeMap + OpenMapTiles schema | Phone base map; building outlines sent to the band | Style URL and z14 vector tiles, no key |
+| Mapzen Terrain Tiles | Hillshade on the phone map | `raster-dem` source, terrarium encoding, AWS Open Data bucket, no key |
+| MapLibre | Map rendering on the phone | MapLibre Native (Android), MapLibre GL JS (browser build) |
+| Photon | Search, suggestions, reverse geocoding | `GET /api/`, `GET /reverse` on `photon.komoot.io` |
+| Valhalla | Routes, alternatives, speed limits, side roads | `POST /route`, `POST /trace_attributes` (`edge_walk`) on the FOSSGIS server |
+| Nominatim, OSRM | Fallbacks | Used only after the primary service fails |
+
+Details that matter in the code:
+
+- Valhalla lengths and speed limits follow the request's `units`, so both calls pin `kilometers`.
+- `trace_attributes` edge shape indices refer to the same points as the `/route` shape (polyline
+  with 6 decimals), so limits and junctions are placed by index, without map matching on the phone.
+- An intersecting edge is drawn as a side road only when the traveller could turn into it
+  (`driveability`, `cyclability` or `walkability` for the travel mode); zebra crossings, pavements,
+  stairs and one-way roads that only lead into the junction are never drawn.
+- Valhalla's "enter roundabout" and "exit roundabout" maneuvers are merged into one step that
+  carries the exit number and the name of the road the exit leads to.
+- `speed_limit` can be the string `unlimited`; it is treated as "no number to show".
+- Photon reads `Accept-Language` when `lang` is missing, so `lang=default` is always sent.
+
+Not used, and why:
+
+| Source | Finding |
+|---|---|
+| Esri World Imagery | The keyless tile endpoint answers, but Esri's terms tie it to Esri software or a paid subscription. The licensed route (ArcGIS Location Platform static basemap tiles) needs an account and a token inside the app. Left out until the owner decides |
+| Geoapify | Every endpoint needs an API key (401 without). A key shipped in an APK cannot be protected |
+| Foursquare OS Places | Distributed as bulk files behind an account and token; no public query service |
+| Overture Maps | Bulk GeoParquet, plus PMTiles archives that Overture marks "don't use in production" and deletes after 60 days. No search or routing service. A z14 buildings tile in Istanbul is about 0.36 MB compressed |
+| Microsoft Building Footprints | Bulk files per region only; already merged into Overture's buildings theme |
+| MapLibre on the watch | The band has no canvas to draw on, so the phone computes the picture and the band shows boxes and dots |
+
+Any of these can be added later behind the existing interfaces (`GeocodingProvider`,
+`RoutingProvider`, `BuildingSource`) once there is a server or a key to use them with.

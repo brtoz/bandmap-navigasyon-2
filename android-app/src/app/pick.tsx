@@ -8,9 +8,13 @@ import { Icon, IconButton, PrimaryButton } from '@/components/ui';
 import { MAP } from '@/config';
 import { t } from '@/i18n';
 import { geocoding } from '@/services';
+import { withTimeout } from '@/services/timeout';
 import { useNavigation } from '@/store/navigationStore';
 import { colors, radius, spacing } from '@/theme';
 import type { LatLng } from '@/types';
+
+/** How long the user waits for the name of the chosen point before going on without it. */
+const NAME_TIMEOUT_MS = 4000;
 
 // Shown when the phone has no position yet: the centre of Türkiye, zoomed out.
 const FALLBACK: LatLng = { lat: 39.0, lng: 35.0 };
@@ -29,7 +33,7 @@ export default function PickScreen() {
     const location = center.current;
     setBusy(true);
     // A name is nice to have; the coordinates alone are enough to navigate.
-    const named = await geocoding.reverse(location).catch(() => null);
+    const named = await withTimeout(NAME_TIMEOUT_MS, undefined, (signal) => geocoding.reverse(location, signal)).catch(() => null);
     useNavigation.getState().setDestination(
       named ?? { id: `pin-${location.lat.toFixed(5)},${location.lng.toFixed(5)}`, name: t('droppedPin'), detail: `${location.lat.toFixed(5)}, ${location.lng.toFixed(5)}`, location },
     );

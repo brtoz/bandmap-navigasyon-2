@@ -23,7 +23,8 @@ export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useSettings((s) => s.navigation);
   const bandDisplay = useSettings((s) => s.bandDisplay);
-  const { setMode, updateNavigation, updateBandDisplay, toggleAlertDistance, reset } = useSettings.getState();
+  const map = useSettings((s) => s.map);
+  const { setMode, updateNavigation, updateBandDisplay, updateMap, toggleAlertDistance, reset } = useSettings.getState();
   const mode = navigation.mode;
 
   return (
@@ -64,6 +65,11 @@ export default function SettingsScreen() {
         <SwitchRow label={t('keepScreenOn')} value={navigation.keepScreenOn} onChange={(v) => updateNavigation({ keepScreenOn: v })} />
       </Card>
 
+      <Text style={styles.section}>{t('settingsMap')}</Text>
+      <Card>
+        <SwitchRow label={t('mapTerrain')} hint={t('mapTerrainHint')} value={map.terrain} onChange={(v) => updateMap({ terrain: v })} />
+      </Card>
+
       <Text style={styles.section}>{t('settingsBand')}</Text>
       <Card>
         <SwitchRow
@@ -79,6 +85,11 @@ export default function SettingsScreen() {
         <Text style={styles.hint}>{t('settingsBandHint')}</Text>
       </Card>
 
+      <Pressable accessibilityRole="button" onPress={() => router.push('/credits')} style={({ pressed }) => [styles.link, pressed && { opacity: 0.7 }]}>
+        <Text style={styles.linkLabel}>{t('credits')}</Text>
+        <Text style={styles.hint}>{t('creditsHint')}</Text>
+      </Pressable>
+
       <Pressable accessibilityRole="button" onPress={reset} style={({ pressed }) => [styles.reset, pressed && { opacity: 0.7 }]}>
         <Text style={styles.resetLabel}>{t('reset')}</Text>
       </Pressable>
@@ -93,6 +104,8 @@ const styles = StyleSheet.create({
   section: { color: colors.textMuted, fontSize: 13, fontWeight: '700', marginBottom: -spacing.sm },
   hint: { color: colors.textMuted, fontSize: 13 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  link: { minHeight: 56, justifyContent: 'center', gap: 2, paddingHorizontal: spacing.lg, borderRadius: 16, backgroundColor: colors.surface },
+  linkLabel: { color: colors.text, fontSize: 16, fontWeight: '600' },
   reset: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   resetLabel: { color: colors.danger, fontSize: 16, fontWeight: '600' },
 });

@@ -66,6 +66,14 @@ export interface RouteCrossing {
   sideRoads: number[];
 }
 
+/** A stretch of the route with a posted speed limit. */
+export interface SpeedLimitSpan {
+  /** Distances in metres from the route start. */
+  from: number;
+  to: number;
+  kmh: number;
+}
+
 export interface NavigationRoute {
   id: string;
   mode: TravelMode;
@@ -81,6 +89,11 @@ export interface NavigationRoute {
   steps: RouteStep[];
   /** Junctions along the route with the roads that branch off, for the band's map. */
   crossings: RouteCrossing[];
+  /**
+   * Posted limits from the map data, in route order. Stretches without a known limit are simply
+   * missing; absent altogether when the routing service has no such data.
+   */
+  speedLimits?: SpeedLimitSpan[];
   /** Name of the service that produced the route, for attribution. */
   provider: string;
 }
@@ -117,6 +130,11 @@ export interface NavigationSettings {
   vibrateOnArrival: boolean;
   autoReroute: boolean;
   keepScreenOn: boolean;
+}
+
+export interface MapSettings {
+  /** Shade hills and valleys under the phone map. */
+  terrain: boolean;
 }
 
 export type BandDisplayMode = 'text' | 'map';
