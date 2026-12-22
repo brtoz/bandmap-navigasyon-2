@@ -172,12 +172,26 @@ describe('BandUpdatePolicy', () => {
     expect(sent[sent.length - 1].p).toBe(100);
     const progress = sent.map((m) => m.p as number);
     expect(progress).toEqual([...progress].sort((x, y) => x - y));
-    expect(sent.length).toBeLessThan(fixes / 3);
+    expect(sent.length).toBeLessThan(fixes / 2.5);
     expect(sent.map((m) => m.seq)).toEqual(sent.map((_, i) => i));
     expect(sent.filter((m) => m.vib).length).toBe(alerts);
     expect(sent[0]).toMatchObject({ t: 'nav', m: 'turn_right', s: 'Tarlabaşı Bulvarı', v: 40 });
     expect(sent[sent.length - 1]).toMatchObject({ m: 'arrive', d: 0, vib: 2 });
     for (const m of sent) expect(m.eta).toMatch(/^\d\d:\d\d$/);
+  });
+
+  it('sends on every fix of a phone that reports once a second, even a little early', () => {
+    const engine = new NavigationEngine();
+    engine.setRoute(route);
+    const policy = new BandUpdatePolicy({ vibrateOnAlerts: false, vibrateOnOffRoute: false, vibrateOnArrival: false, heartbeatMs: 10_000 });
+    let sent = 0;
+    let at = 0;
+    for (const fix of [...simulateTrip(route, { speedKmh: 40, intervalMs: 1000 })].slice(0, 40)) {
+      const { state, events } = engine.update(fix);
+      if (policy.next(state, events, { ...display, mode: 'map' }, at, route)) sent += 1;
+      at += 970;
+    }
+    expect(sent).toBe(40);
   });
 
   it('keeps the band informed while off route', () => {

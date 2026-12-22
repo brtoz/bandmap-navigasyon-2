@@ -122,8 +122,12 @@ describe('buildBandMap', () => {
     }
     const withMap = frames.filter((m) => m.map);
     expect(withMap.length).toBeGreaterThan(100);
-    // No more than about one message a second.
-    expect(frames.length).toBeLessThanOrEqual(fixes / 4 + 20);
+    // Fixes a quarter of a second apart: about every third one is sent.
+    expect(frames.length).toBeLessThanOrEqual(fixes / 3 + 20);
+    // The glide is the speed in band pixels: 40 km/h is 11.1 m/s, at 1.1 m per pixel or 0.72 at a turn.
+    const glides = withMap.slice(1).map((m) => m.map?.g ?? 0);
+    expect(Math.max(...glides)).toBeLessThanOrEqual(17);
+    expect(glides.filter((g) => g >= 9).length).toBeGreaterThan(glides.length * 0.7);
     expect(frames[frames.length - 1].map).toBeUndefined(); // the arrival screen has no map
   });
 });

@@ -4,7 +4,7 @@ Vela JS quick app for the Xiaomi Smart Band 10 / 11 (212 × 520). It shows what 
 app sends: arrival time, maneuver arrow, distance, street, speed limit and speed, time and distance
 left, trip progress. It vibrates when a message asks for it and answers every message.
 
-**Status: runs on the owner's Band 11. Version 1.5.0 has been checked in the preview only.**
+**Status: runs on the owner's Band 11. Version 1.5.2 has been checked in the preview only.**
 
 ![Band screens](../docs/img/band-screens-preview.png)
 
@@ -33,8 +33,9 @@ and dropped: on the Band 11 a rotation set through a style binding is applied wh
 is created but not when it changes, so the bars lay flat on every update after the first.
 
 Seen on the owner's Band 11: map, position marker, Turkish letters, a real trip with GPS.
-**Not yet confirmed there:** the new arrow, scale and limit sign; how smoothly about 180
-elements redraw during a trip with messages of about 1 kB; vibration; swipe-right exit.
+A sideways swipe leaves the app; the system does this, not the page.
+**Not yet confirmed there:** how smoothly the map glides between two messages (one layer holding
+about 190 elements is moved four times a second); the two-line texts; vibration.
 
 Removing an app from the band: AstroBox → Quick apps → the app's ⋯ → Uninstall.
 
@@ -76,14 +77,14 @@ In the Android app: home → the band chip → **Connect to band**, **Open app o
 vibrate once; the phone should show an `ack` under "Last answer from the band".
 
 Things only a real band can answer: whether the firmware accepts the install at all, whether the
-font draws Turkish letters, whether vibration and keep-screen-on work, whether swipe right exits.
+font draws Turkish letters, whether vibration and keep-screen-on work.
 
 ## Messages
 
 See [the architecture notes](../docs/ARCHITECTURE.md#phone--band-message).
 
-Tap the screen (or swipe up or down) to switch between the text and map views; swipe right or
-use the system back gesture to leave.
+Tap the screen (or swipe up or down) to switch between the text and map views; swipe
+sideways to leave (the system's own gesture).
 
 Top line states: `BandMap <version>` (starting), `READY` (linked, no trip), the arrival time (trip running),
 `NO PHONE` (link closed, or no message for 25 s during a trip).

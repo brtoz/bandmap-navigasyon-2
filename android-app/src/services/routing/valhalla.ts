@@ -1,3 +1,4 @@
+import { WALKING_KMH } from '@/config';
 import type { LatLng, ManeuverType, NavigationRoute, RouteCrossing, RouteStep, SpeedLimitSpan, TravelMode } from '@/types';
 import { cumulativeDistances } from '@/utils/geo';
 import { decodePolyline } from '@/utils/polyline';
@@ -233,6 +234,7 @@ export class ValhallaRoutingProvider implements RoutingProvider {
     const body = {
       locations: [from, { lat: destination.lat, lon: destination.lng }],
       costing: COSTING[request.mode],
+      ...(request.mode === 'walking' ? { costing_options: { pedestrian: { walking_speed: WALKING_KMH } } } : {}),
       // Pinned: lengths and speed limits follow the request's units.
       units: 'kilometers',
       directions_type: 'maneuvers',

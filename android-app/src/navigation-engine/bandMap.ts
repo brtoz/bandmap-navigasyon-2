@@ -21,6 +21,8 @@ export interface BandMap {
   a?: number;
   /** Buildings as x,y,width,height boxes, flattened. */
   b?: number[];
+  /** Pixels a second the road moves towards the traveller; the band glides the map until the next message. */
+  g?: number;
 }
 
 /**
@@ -47,6 +49,8 @@ export function bandScale(mode: TravelMode, kmh: number, distanceToManeuver: num
 }
 
 const BEHIND_PX = 44;
+/** Road and buildings are sent this far above the box too, for when the map glides down. */
+const ABOVE_PX = 36;
 const MAX_VERTICES = 18;
 const MAX_STUBS = 8;
 const STUB_PX = 34;
@@ -129,11 +133,12 @@ export function buildBandMap(
   }
   stretch.push(project(pointAlong(route.geometry, route.cumulative, to).point));
 
-  // Stop at the first vertex outside the box (keeping it, so the line runs to the edge).
+  // Stop at the first vertex outside the box and the strip above it (keeping it, so the line
+  // runs to the edge).
   const visible: [number, number][] = [];
   for (const p of stretch) {
     visible.push(p);
-    if (visible.length > 1 && !inBox(p, 0)) break;
+    if (visible.length > 1 && !inBox([p[0], p[1] < 0 ? p[1] + ABOVE_PX : p[1]], 0) && !inBox(p, 0)) break;
   }
   let line = simplify(visible, 1.5);
   for (let tolerance = 3; line.length > MAX_VERTICES; tolerance += 2) line = simplify(visible, tolerance);
@@ -191,7 +196,7 @@ export function buildBandMap(
       }
       // Clip to the map and leave a pixel between neighbours.
       const x0 = Math.max(0, Math.round(minX) + 1);
-      const y0 = Math.max(0, Math.round(minY) + 1);
+      const y0 = Math.max(-ABOVE_PX, Math.round(minY) + 1);
       const x1 = Math.min(BAND_MAP.width, Math.round(maxX) - 1);
       const y1 = Math.min(BAND_MAP.height, Math.round(maxY) - 1);
       const w = x1 - x0;

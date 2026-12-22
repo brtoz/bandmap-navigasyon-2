@@ -3,7 +3,7 @@ export type { EngineUpdate, NavigationEvent } from './NavigationEngine';
 export { DEFAULT_ENGINE_CONFIG } from './config';
 export type { EngineConfig } from './config';
 export { snapToRoute, stepIndexAt } from './progress';
-export { followZoom, glideHeading, headingAlong, offset, turnArrow } from './camera';
+export { followZoom, glideHeading, glideTarget, headingAlong, offset, turnArrow } from './camera';
 export type { TurnArrow } from './camera';
 export { simulateTrip } from './simulator';
 export { BandUpdatePolicy, displayDistance } from './bandUpdatePolicy';

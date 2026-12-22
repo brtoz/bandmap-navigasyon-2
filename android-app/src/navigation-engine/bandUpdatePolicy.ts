@@ -2,6 +2,7 @@ import type { BandDisplaySettings, LatLng, ManeuverType, NavigationRoute, Naviga
 
 import { BAND_MAP, bandScale, buildBandMap, type BandMap } from './bandMap';
 
+import { headingAlong } from './camera';
 import type { NavigationEvent } from './NavigationEngine';
 
 /**
@@ -78,6 +79,11 @@ export interface BandUpdateOptions {
   buildingsNear?: (center: LatLng, radius: number) => { ring: LatLng[] }[];
 }
 
+/** Fixes come about once a second, some a little early: those must not wait for the next one. */
+const EARLY = 0.7;
+/** About how long a message takes to appear on the band. An assumption: the band cannot report it. */
+const TRANSIT_S = 0.4;
+
 /**
  * Decides when the band needs a new message. Sends when what the band shows would change
  * (maneuver, rounded distance, street) or when an event should vibrate, never faster than the
@@ -88,12 +94,24 @@ export class BandUpdatePolicy {
   private lastKey = '';
   private lastSentAt = -Infinity;
   private scale: number | undefined;
+  private last: { routeId: string; along: number; at: number } | null = null;
 
   constructor(private options: BandUpdateOptions) {}
 
   reset(): void {
     this.lastKey = '';
     this.lastSentAt = -Infinity;
+    this.last = null;
+  }
+
+  /** Metres a second along the route, from the last two fixes; the smoothed speed lags behind. */
+  private pace(route: NavigationRoute, along: number, state: NavigationState, now: number): number {
+    const last = this.last;
+    this.last = { routeId: route.id, along, at: now };
+    if (state.status !== 'navigating') return 0;
+    const seconds = last && last.routeId === route.id ? (now - last.at) / 1000 : 0;
+    if (!last || seconds < 0.1 || seconds > 5) return state.speed.kmh / 3.6;
+    return Math.max(0, Math.min(60, (along - last.along) / seconds));
   }
 
   next(
@@ -122,6 +140,7 @@ export class BandUpdatePolicy {
     // picture with an "off route" card is more use on the wrist than a blank one.
     const mapMode = display.mode === 'map' && !!route && !arrived;
     const along = route ? route.distance - state.distanceRemaining : 0;
+    const pace = route ? this.pace(route, along, state, now) : 0;
     if (route) this.scale = bandScale(route.mode, state.speed.kmh, state.distanceToManeuver, this.scale);
     // In map mode the picture changes as the traveller moves: a new message every 3 band pixels.
     const mapStep = mapMode && route ? `${this.scale}/${Math.floor(along / ((this.scale ?? 1) * 3))}` : '';
@@ -132,7 +151,7 @@ export class BandUpdatePolicy {
 
     const changed = key !== this.lastKey;
     const sinceLast = now - this.lastSentAt;
-    const due = vib !== 0 || (changed && sinceLast >= display.minUpdateIntervalMs) || sinceLast >= this.options.heartbeatMs;
+    const due = vib !== 0 || (changed && sinceLast >= display.minUpdateIntervalMs * EARLY) || sinceLast >= this.options.heartbeatMs;
     if (!due) return null;
 
     this.lastKey = key;
@@ -160,7 +179,14 @@ export class BandUpdatePolicy {
       // Everything the map can show lies within its diagonal of the traveller.
       const reach = Math.hypot(BAND_MAP.width, BAND_MAP.height) * (this.scale ?? 1);
       const around = state.position && this.options.buildingsNear ? this.options.buildingsNear(state.position, reach) : undefined;
-      message.map = buildBandMap(route, along, state.bearing, next?.startDistance, around, this.scale);
+      // Drawn for where the traveller will be when it appears, and gliding on from there, but
+      // never past the next turn: the glide is straight and the road is not.
+      const room = Math.max(0, state.distanceToManeuver);
+      const lead = Math.min(pace * TRANSIT_S, room, state.distanceRemaining);
+      const bearing = state.status === 'navigating' ? headingAlong(route, along + lead) : state.bearing;
+      message.map = buildBandMap(route, along + lead, bearing, next?.startDistance, around, this.scale);
+      const glide = Math.round(Math.min(pace, room - lead) / (this.scale ?? 1));
+      if (glide > 0) message.map.g = glide;
     }
     return message;
   }

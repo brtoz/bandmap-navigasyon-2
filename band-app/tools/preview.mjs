@@ -21,10 +21,11 @@ const img = 'file://' + path.join(here, '../src')
 
 const samples = [
   { label: 'Açılış', messages: [] },
+  { label: 'Açılış, ayrıntı', toggle: true, messages: [] },
   { label: 'Harita: sola dönüş', messages: [{ t: 'nav', seq: 1, l: 'tr', m: 'turn_left', d: 120, s: 'Şehit Muhtar Caddesi', v: 34, lim: 50, eta: '14:45', rem: 2400, dur: 7, p: 35, map: { r: [106, 378, 106, 200, 20, 188, -4, 186], s: [106, 270, 140, 270, 60, 194, 60, 160, 106, 200, 106, 166], m: [106, 200], w: [106, 238, 106, 200, 62, 194], a: 12 } }] },
   { label: 'Harita: virajlı yol', messages: [{ t: 'nav', seq: 2, l: 'tr', m: 'slight_right', d: 650, s: 'İstiklal Caddesi', v: 47, eta: '14:45', rem: 1900, dur: 5, p: 55, map: { r: [98, 378, 106, 320, 108, 250, 92, 200, 84, 150, 112, 104, 160, 70, 214, 50], s: [107, 286, 130, 283, 92, 200, 70, 192, 84, 150, 62, 152], m: [160, 70], w: [130, 92, 160, 70, 202, 54], a: 3 } }] },
   { label: 'Ayrıntı görünümü', toggle: true, messages: [{ t: 'nav', seq: 3, l: 'tr', m: 'turn_right', d: 200, s: 'Atatürk Bulvarı', v: 47, el: 50, eta: '14:45', rem: 1900, dur: 5, p: 55 }] },
-  { label: 'Harita verisi yok', messages: [{ t: 'nav', seq: 4, l: 'tr', m: 'straight', d: 1200, s: 'Meclis-i Mebusan Caddesi', v: 40, eta: '14:45', rem: 1200, dur: 3, p: 70 }] },
+  { label: 'Harita verisi yok', messages: [{ t: 'nav', seq: 4, l: 'tr', m: 'straight', d: 12300, s: 'Meclis-i Mebusan Caddesi', v: 40, eta: '14:45', rem: 1200, dur: 3, p: 70 }] },
   { label: 'Rota dışı', messages: [{ t: 'nav', seq: 6, l: 'tr', o: 1, m: 'turn_left', d: 300, s: 'Borsa Caddesi', v: 4, eta: '16:54', rem: 19700, dur: 262, p: 2, map: { r: [106, 378, 104, 300, 112, 230, 106, 160, 60, 110], s: [104, 300, 82, 298], m: [106, 160] } }] },
   { label: 'Varış', toggle: true, messages: [{ t: 'nav', seq: 5, l: 'tr', m: 'arrive', d: 0, s: 'Galata Kulesi', eta: '14:45', p: 100 }] },
 ]
@@ -85,10 +86,10 @@ window.onload = () => {
     vm.onInit()
     for (const m of sample.messages) vm.onPhoneMessage(JSON.stringify(m))
     if (sample.toggle) vm.toggleView()
+    if (sample.after) { vm.glideFrom -= sample.after; vm.moveMap() }
     const col = document.createElement('div'); col.className = 'col'
     const frame = document.createElement('div'); frame.className = 'frame'
     for (const child of doc.body.childNodes) build(child, vm, frame)
-    for (const t of frame.querySelectorAll('.street')) t.classList.add('wrap')
     const cap = document.createElement('div'); cap.className = 'cap'; cap.textContent = sample.label
     col.append(frame, cap); document.body.append(col)
   }

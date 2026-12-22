@@ -4,7 +4,7 @@ import { convertOsrmRoute, type OsrmResponse } from '@/services/routing/osrm';
 import { bearing, bearingDifference, distance } from '@/utils/geo';
 
 import fixture from './__fixtures__/osrm-istanbul.json';
-import { followZoom, glideHeading, headingAlong, offset, turnArrow } from './camera';
+import { followZoom, glideHeading, glideTarget, headingAlong, offset, turnArrow } from './camera';
 
 const route = convertOsrmRoute((fixture as unknown as OsrmResponse).routes![0], 'driving', 'test', 'OSRM');
 
@@ -15,6 +15,20 @@ describe('followZoom', () => {
     expect(followZoom('driving', 85, 2000)).toBeCloseTo(17.1, 1);
     expect(followZoom('driving', 120, 60)).toBe(17.9);
     expect(followZoom('walking', 5, 2000)).toBeGreaterThan(18);
+  });
+});
+
+describe('glideTarget', () => {
+  it('runs ahead to where the next fix will be, so that the arrow is not one fix behind', () => {
+    expect(glideTarget(100, 100, 11, 1, 5000)).toBe(111);
+    expect(glideTarget(0, 100, 0, 1, 5000)).toBe(100); // standing: the fix itself
+    expect(glideTarget(4990, 4995, 11, 1, 5000)).toBe(5000); // not past the end
+    expect(glideTarget(100, 100, 30, 6, 5000)).toBe(140); // a late fix is not run far past
+  });
+
+  it('waits instead of going backwards while braking', () => {
+    expect(glideTarget(111, 105, 4, 1, 5000)).toBe(111);
+    expect(glideTarget(111, 105, 0, 1, 5000)).toBe(105);
   });
 });
 

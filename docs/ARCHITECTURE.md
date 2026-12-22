@@ -68,7 +68,7 @@ Phone → band, JSON with short keys (about 90 bytes):
 | `vib` | 1 short, 2 long (optional) |
 | `o` | 1 while the traveller is off the route; the band shows its panel in amber |
 | `l` | Language for the band's own words: `tr` or `en` |
-| `map` | Map mode only: `r` route polyline as x,y pairs in band pixels inside the 212 × 360 map with the traveller at (106, 300) and the direction of travel pointing up; `s` side-road stubs as x0,y0,x1,y1; `m` the next maneuver point; `w` the turn arrow as a short line through that point and `a` its head's direction in sixteenths of a turn; `b` buildings as x,y,width,height boxes |
+| `map` | Map mode only: `r` route polyline as x,y pairs in band pixels inside the 212 × 360 map with the traveller at (106, 300) and the direction of travel pointing up; `s` side-road stubs as x0,y0,x1,y1; `m` the next maneuver point; `w` the turn arrow as a short line through that point and `a` its head's direction in sixteenths of a turn; `b` buildings as x,y,width,height boxes; `g` pixels a second the road moves towards the traveller, for gliding the map until the next message. The picture is drawn for about 0.4 s ahead, the assumed time a message takes to appear. Only one message is on its way at a time |
 
 `{"t":"stop"}` ends the trip on the band.
 

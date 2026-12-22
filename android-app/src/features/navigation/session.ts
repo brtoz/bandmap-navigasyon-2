@@ -11,6 +11,8 @@ import type { LocationData, NavigationRoute } from '@/types';
 const REROUTE_RETRY_MS = 8000;
 const BAND_HEARTBEAT_MS = 10_000;
 const BAND_RECONNECT_MS = 15_000;
+/** A send that has not finished after this long no longer holds back the next one. */
+const BAND_SEND_TIMEOUT_MS = 3000;
 
 /**
  * Runs one trip: feeds location fixes to the engine, publishes the state to the store, asks
@@ -26,11 +28,15 @@ class NavigationSession {
   private lastRerouteAt = 0;
   private running = false;
   private lastBandAttemptAt = 0;
+  private bandBusySince: number | null = null;
+  private heldEvents: NavigationEvent[] = [];
 
   async start(route: NavigationRoute, simulate: boolean): Promise<void> {
     this.stop();
     const settings = useSettings.getState().navigation;
     this.running = true;
+    this.bandBusySince = null;
+    this.heldEvents = [];
     this.engine.setRoute(route, { alertDistances: settings.alertDistances[route.mode] });
     this.policy = new BandUpdatePolicy({
       vibrateOnAlerts: settings.vibrateOnAlerts,
@@ -97,17 +103,31 @@ class NavigationSession {
     if (!this.policy) return;
     const status = band.getConnection().status;
     if (status !== 'connected') {
+      this.heldEvents = [];
       this.reconnectBand(status);
       return;
     }
+    // One message at a time: on a slow link a queue would show the traveller ever further back.
+    // What should vibrate is kept for the next message.
+    const now = Date.now();
+    this.heldEvents.push(...events);
+    if (this.bandBusySince !== null && now - this.bandBusySince < BAND_SEND_TIMEOUT_MS) return;
     const message = this.policy.next(
       this.engine.getState(),
-      events,
+      this.heldEvents,
       useSettings.getState().bandDisplay,
-      Date.now(),
+      now,
       this.engine.getRoute(),
     );
-    if (message) void band.sendNavigation(message);
+    this.heldEvents = [];
+    if (!message) return;
+    this.bandBusySince = now;
+    void band.sendNavigation(message).finally(() => {
+      if (this.bandBusySince !== now) return;
+      this.bandBusySince = null;
+      // After arrival no further fix comes that would carry what was held back.
+      if (this.running && this.heldEvents.length > 0) this.notifyBand([]);
+    });
   }
 
   /** While a trip runs, a lost link is retried every 15 s when the user allows it. */

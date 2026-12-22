@@ -1,3 +1,4 @@
+import { WALKING_KMH } from '@/config';
 import type { LatLng, ManeuverType, NavigationRoute, RouteCrossing, RouteStep, TravelMode } from '@/types';
 import { cumulativeDistances } from '@/utils/geo';
 
@@ -93,6 +94,8 @@ export function convertOsrmRoute(route: OsrmRoute, mode: TravelMode, id: string,
     throw new RoutingError('The routing service returned a route without geometry', 'bad_response');
   }
   const cumulative = cumulativeDistances(geometry);
+  // OSRM's foot profile walks at 5 km/h and takes no other speed in the request.
+  const pace = mode === 'walking' ? 5 / WALKING_KMH : 1;
   const steps: RouteStep[] = pending.map(({ step, startIndex }) => ({
     maneuver: {
       type: classifyOsrmManeuver(step.maneuver),
@@ -101,7 +104,7 @@ export function convertOsrmRoute(route: OsrmRoute, mode: TravelMode, id: string,
     },
     name: step.name,
     distance: step.distance,
-    duration: step.duration,
+    duration: step.duration * pace,
     startIndex,
     startDistance: cumulative[startIndex],
   }));
@@ -125,7 +128,7 @@ export function convertOsrmRoute(route: OsrmRoute, mode: TravelMode, id: string,
     destination: geometry[geometry.length - 1],
     // Measured along the geometry the engine navigates on, so progress and total always agree.
     distance: cumulative[cumulative.length - 1],
-    duration: route.duration,
+    duration: route.duration * pace,
     geometry,
     cumulative,
     steps,

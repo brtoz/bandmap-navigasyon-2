@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { glideHeading, headingAlong } from '@/navigation-engine';
+import { glideHeading, glideTarget, headingAlong } from '@/navigation-engine';
 import type { LatLng, NavigationRoute } from '@/types';
 import { pointAlong } from '@/utils/geo';
 
@@ -17,11 +17,12 @@ export interface Glide {
 /**
  * Moves the shown position along the route from one fix to the next. Fixes come about once a
  * second; going straight from one to the other would cut every corner, and the traveller's arrow
- * would leave the road. Pass null while off the route: movement then starts afresh on return.
+ * would leave the road. The position runs ahead of the last fix by the time to the
+ * next one. Pass null while off the route: movement then starts afresh on return.
  */
 export function useGlide(route: NavigationRoute | null, along: number, zoom: number, kmh: number): Glide | null {
   const [shown, setShown] = useState<{ id: string; along: number; heading: number; zoom: number } | null>(null);
-  const motion = useRef({ route, id: '', from: 0, to: 0, startedAt: 0, duration: 0, along: 0, heading: 0, zoom: 0, targetZoom: 0 });
+  const motion = useRef({ route, id: '', fix: 0, fixAt: 0, from: 0, to: 0, startedAt: 0, duration: 0, along: 0, heading: 0, zoom: 0, targetZoom: 0 });
 
   const routeId = route?.id;
 
@@ -39,17 +40,20 @@ export function useGlide(route: NavigationRoute | null, along: number, zoom: num
       m.along = along;
       m.heading = headingAlong(route, along);
       m.zoom = zoom;
-      m.from = m.to = along;
-      m.startedAt = now;
+      m.from = m.to = m.fix = along;
+      m.startedAt = m.fixAt = now;
       return;
     }
-    if (m.to === along) return;
+    const standing = kmh < 1.5;
+    if (m.fix === along && !(standing && m.to !== along)) return;
+    const seconds = (now - m.fixAt) / 1000;
+    // Measured rather than taken from the smoothed speed, which lags when pulling away or braking.
+    const pace = standing ? 0 : seconds > 0.1 && seconds < 6 ? Math.max(0, along - m.fix) / seconds : kmh / 3.6;
+    m.fix = along;
+    m.fixAt = now;
     m.from = m.along;
-    m.to = along;
-    // As long as the last fix took to come, or as the distance takes at this speed when that is
-    // shorter (after a stop), so the movement neither stops nor falls behind.
-    const travel = kmh > 1 ? (Math.abs(m.to - m.from) / (kmh / 3.6)) * 1000 : Infinity;
-    m.duration = Math.max(250, Math.min(4500, now - m.startedAt, travel));
+    m.to = glideTarget(m.along, along, pace, seconds, route.distance);
+    m.duration = Math.max(250, Math.min(4500, seconds * 1000));
     m.startedAt = now;
   }, [route, along, zoom, kmh]);
 

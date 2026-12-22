@@ -56,7 +56,7 @@ Telefon (uygulamanın tarayıcı sürümünden ekran görüntüleri):
 - Ayrıntı görünümü: büyük dönüş oku, mesafe, sokak adı, hız, hız sınırı
 - Kalan süre, kalan mesafe, varış saati ve ilerleme çubuğu
 - Dönüşlere yaklaşırken titreşim
-- Ekrana dokunarak (ya da yukarı/aşağı kaydırarak) iki görünüm arasında geçiş
+- Ekrana dokunarak (ya da yukarı/aşağı kaydırarak) iki görünüm arasında geçiş; çıkmak için yana kaydırın
 
 ## Durum
 
@@ -67,7 +67,8 @@ Telefon (uygulamanın tarayıcı sürümünden ekran görüntüleri):
 | Bileklik uygulaması | Bileklikte çalışıyor: harita, Türkçe harfler ve gerçek GPS ile bir yolculuk görüldü. Son sürümdeki bina blokları, yön oku, navigasyon işaretçisi ve büyütülmüş yazılar önizlemede doğrulandı, bileklikte henüz görülmedi |
 | Arka planda navigasyon | Yok. Navigasyon yalnızca uygulama ekrandayken çalışıyor |
 | Arama ve rota | Photon araması telefonda çalıştı. Geoapify araması (aracı üzerinden) ve Valhalla rotası canlı sunuculara karşı doğrulandı |
-| Hız sınırı, yön oku, yakın harita (1.5.0) | Testlerle ve tarayıcı sürümünde canlı verilerle doğrulandı; telefonda ve bileklikte henüz denenmedi |
+| Hız sınırı levhası | Gerçek telefonda görüldü |
+| Akıcı ve eşzamanlı harita, iki satırlı yazılar (1.5.2) | Testlerle ve önizlemede doğrulandı; telefonda ve bileklikte henüz denenmedi |
 | Arazi gölgesi | Tarayıcı sürümünde çalışıyor; telefonda henüz görülmedi |
 | Kamera uyarısı | Yok. Açık kaynaklarda güvenilir kamera verisi yok |
 | Sokak ağının tamamı | Yok. Haritada rota, yan sokak çıkışları ve binalar (dikdörtgen bloklar olarak) var; diğer sokaklar çizilmiyor |

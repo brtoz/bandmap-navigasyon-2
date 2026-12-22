@@ -5,15 +5,19 @@
        the time 23 px, the distance 40 px, the street 22 px. Text: time, a large arrow, distance, street,
        speed, and the trip line. Texts are kept inside the capsule's width at their height.
        Later elements are drawn over earlier ones; z-index is not used (the band ignores it).
-       Tap or swipe up/down: switch views. Swipe right or system back: exit. -->
+       Tap (or swipe up or down): switch views. Sideways swipes are left to the system. -->
   <div class="root" @swipe="onSwipe" @click="toggleView">
 
-    <div class="map" if="{{mapMode}}">
-      <div class="bld" for="{{boxes}}" style="left: {{$item.x}}px; top: {{$item.y}}px; width: {{$item.w}}px; height: {{$item.h}}px;"></div>
-      <div class="dot stub" for="{{stubDots}}" style="left: {{$item.x}}px; top: {{$item.y}}px;"></div>
-      <div class="dot road" for="{{roadDots}}" style="left: {{$item.x}}px; top: {{$item.y}}px;"></div>
-      <div class="dot shaft" for="{{shaftDots}}" style="left: {{$item.x}}px; top: {{$item.y}}px;"></div>
-      <image class="head" src="{{headSrc}}" style="left: {{headX}}px; top: {{headY}}px;"></image>
+    <div class="map" if="{{mapMode}}" @click="toggleView">
+      <!-- One layer for everything that moves with the road: between two messages only its
+           position changes, so the map keeps gliding without redrawing each part. -->
+      <div class="world" style="top: {{worldY}}px;">
+        <div class="bld" for="{{boxes}}" style="left: {{$item.x}}px; top: {{$item.y}}px; width: {{$item.w}}px; height: {{$item.h}}px;"></div>
+        <div class="dot stub" for="{{stubDots}}" style="left: {{$item.x}}px; top: {{$item.y}}px;"></div>
+        <div class="dot road" for="{{roadDots}}" style="left: {{$item.x}}px; top: {{$item.y}}px;"></div>
+        <div class="dot shaft" for="{{shaftDots}}" style="left: {{$item.x}}px; top: {{$item.y}}px;"></div>
+        <image class="head" src="{{headSrc}}" style="left: {{headX}}px; top: {{headY}}px;"></image>
+      </div>
       <image class="me" src="/common/img/me.png"></image>
       <text class="nomap" if="{{!hasMap}}">{{noMapText}}</text>
 
@@ -31,18 +35,22 @@
       <div class="panel {{cardCls}}">
         <div class="panelrow">
           <image class="arrowsmall" src="{{arrowSrc}}"></image>
-          <text class="distsmall">{{distText}}</text>
+          <text class="distsmall {{distCls}}">{{distText}}</text>
         </div>
-        <text class="streetsmall">{{street}}</text>
+        <text class="streetsmall {{mapStreetCls}}">{{mapStreetA}}</text>
+        <text class="streetsmall two" if="{{mapStreetB}}">{{mapStreetB}}</text>
         <text class="tripsmall">{{tripLine}}</text>
       </div>
     </div>
 
-    <div class="text" if="{{!mapMode}}">
+    <div class="text" if="{{!mapMode}}" @click="toggleView">
       <text class="clocktext">{{clockText}}</text>
       <image class="arrow" src="{{arrowSrc}}"></image>
       <text class="dist">{{distText}}</text>
-      <text class="street">{{street}}</text>
+      <div class="streetbox">
+        <text class="street">{{streetA}}</text>
+        <text class="street" if="{{streetB}}">{{streetB}}</text>
+      </div>
       <div class="speedrow">
         <div class="limit {{limitCls}}" if="{{limitText}}">
           <text class="limitnum">{{limitText}}</text>
@@ -65,7 +73,7 @@ import interconnect from '@system.interconnect'
 import vibrator from '@system.vibrator'
 import brightness from '@system.brightness'
 
-const VERSION = '1.5.0'
+const VERSION = '1.5.2'
 
 const ARROWS = {
   depart: '/common/img/m_straight.png',
@@ -95,7 +103,7 @@ const ROAD_DOT = 14
 const STUB_DOT = 9
 const DOT_STEP = 5
 const ROAD_STEP = 6
-const ROAD_SLOTS = 84
+const ROAD_SLOTS = 92
 const STUB_SLOTS = 48
 // The turn arrow: a white line over the road through the next turn, and an arrowhead image.
 const SHAFT_DOT = 8
@@ -105,11 +113,16 @@ const HEAD = 40
 const CUT = 10
 const BOX_SLOTS = 26
 const OFF = -40
+// The moving layer reaches this far above the screen, so that road is there when it glides down.
+const PAD = 40
+const GLIDE_TICK_MS = 250
+// Without a new message the map stops gliding after this long.
+const GLIDE_MAX_MS = 1600
 
 // The few words the band shows by itself, in the language the phone asks for.
 const WORDS = {
-  en: { ready: 'Ready', hint: 'Start a route on the phone', lost: 'Phone not connected', min: 'min', nomap: 'No map yet', off: 'Off route', kmh: 'km/h', decimal: '.' },
-  tr: { ready: 'Hazır', hint: 'Telefonda rota başlatın', lost: 'Telefon bağlı değil', min: 'dk', nomap: 'Harita bekleniyor', off: 'Rota dışı', kmh: 'km/sa', decimal: ',' }
+  en: { ready: 'Ready', hint: 'Start a route on the phone', lost: 'Not connected', min: 'min', nomap: 'No map yet', off: 'Off route', kmh: 'km/h', decimal: '.' },
+  tr: { ready: 'Hazır', hint: 'Telefonda rota başlatın', lost: 'Bağlantı yok', min: 'dk', nomap: 'Harita bekleniyor', off: 'Rota dışı', kmh: 'km/sa', decimal: ',' }
 }
 
 // Metric only. The decimal mark follows the language: "2,4 km" in Turkish, "2.4 km" in English.
@@ -117,6 +130,42 @@ function formatDistance(m, decimal) {
   if (typeof m !== 'number' || !(m >= 0)) return ''
   if (m < 1000) return Math.round(m) + ' m'
   return String(Math.round(m / 100) / 10).replace('.', decimal || '.') + ' km'
+}
+
+/** About how wide a text is, in pixels: the band offers no way to measure one. */
+function textWidth(text, size, bold) {
+  let em = 0
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charAt(i)
+    if ("ıiljI.,:;'!|·".indexOf(c) >= 0) em += 0.29
+    else if ('ftr -()/"'.indexOf(c) >= 0) em += 0.38
+    else if ('mwMW'.indexOf(c) >= 0) em += 0.92
+    else if (c >= '0' && c <= '9') em += 0.58
+    else if (c !== c.toLowerCase()) em += 0.68
+    else em += 0.58
+  }
+  return em * size * (bold ? 1.07 : 1)
+}
+
+/** Shortens a text to a width, with "…" at the end. */
+function clip(text, width, size, bold) {
+  if (textWidth(text, size, bold) <= width) return text
+  let n = text.length
+  while (n > 1 && textWidth(text.slice(0, n) + '…', size, bold) > width) n--
+  return text.slice(0, n).trim() + '…'
+}
+
+/**
+ * Splits a text over two lines at a space. The band's own wrapping cannot be used: it shortens
+ * the first line with "…" and still puts the rest on the second.
+ */
+function twoLines(text, width, size, bold) {
+  if (textWidth(text, size, bold) <= width) return [text, '']
+  const words = text.split(' ')
+  let first = words[0]
+  let i = 1
+  while (i < words.length && textWidth(first + ' ' + words[i], size, bold) <= width) first += ' ' + words[i++]
+  return [clip(first, width, size, bold), clip(words.slice(i).join(' '), width, size, bold)]
 }
 
 /**
@@ -130,8 +179,8 @@ function plot(flat, step, size, slots, pairs) {
   const half = size / 2
   const add = (x, y) => {
     if (out.length >= slots) return
-    if (x < -half || x > MAP_W + half || y < -half || y > MAP_H + half) return
-    out.push({ x: Math.round(x - half), y: Math.round(y - half) })
+    if (x < -half || x > MAP_W + half || y < half - PAD || y > MAP_H + half) return
+    out.push({ x: Math.round(x - half), y: Math.round(y - half) + PAD })
   }
   const stride = pairs ? 4 : 2
   let carry = 0
@@ -175,7 +224,7 @@ function smooth(flat, passes) {
 function boxes(flat, slots) {
   const out = []
   for (let i = 0; i + 3 < flat.length && out.length < slots; i += 4) {
-    out.push({ x: flat[i], y: flat[i + 1], w: flat[i + 2], h: flat[i + 3] })
+    out.push({ x: flat[i], y: flat[i + 1] + PAD, w: flat[i + 2], h: flat[i + 3] })
   }
   while (out.length < slots) out.push({ x: OFF, y: OFF, w: 1, h: 1 })
   return out
@@ -186,7 +235,13 @@ export default {
     arrowSrc: '/common/logo.png',
     cardCls: 'idle',
     distText: '',
-    street: WORDS.tr.hint,
+    distCls: 'd40',
+    // The street, broken into lines for each view.
+    streetA: '',
+    streetB: '',
+    mapStreetA: '',
+    mapStreetB: '',
+    mapStreetCls: 'one',
     limitText: '',
     // Red ring for a posted limit, grey for an estimated one.
     limitCls: 'posted',
@@ -198,6 +253,7 @@ export default {
     // Which view the user chose on the band; the phone sends map data either way.
     mapMode: true,
     hasMap: false,
+    worldY: -PAD,
     noMapText: WORDS.tr.nomap,
     unitText: WORDS.tr.kmh,
     roadDots: [],
@@ -219,6 +275,11 @@ export default {
     this.words = WORDS.tr
     this.tripText = ''
     this.etaText = ''
+    this.lastToggleAt = 0
+    this.glide = 0
+    this.glideFrom = 0
+    this.glideTimer = null
+    this.setStreet(this.words.hint)
     this.tick()
     this.conn = null
     this.watchdog = null
@@ -232,16 +293,19 @@ export default {
     try { brightness.setKeepScreenOn({ keepScreenOn: true }) } catch (e) {}
     this.tick()
     this.watchdog = setInterval(() => { this.tick(); this.checkLink() }, 5000)
+    this.glideTimer = setInterval(() => this.moveMap(), GLIDE_TICK_MS)
   },
 
   onHide() {
     try { brightness.setKeepScreenOn({ keepScreenOn: false }) } catch (e) {}
     clearInterval(this.watchdog)
+    clearInterval(this.glideTimer)
   },
 
   onDestroy() {
     try { brightness.setKeepScreenOn({ keepScreenOn: false }) } catch (e) {}
     clearInterval(this.watchdog)
+    clearInterval(this.glideTimer)
     if (this.conn) {
       this.conn.onmessage = null
       this.conn.onopen = null
@@ -288,6 +352,34 @@ export default {
     const h = d.getHours(), m = d.getMinutes()
     const text = (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m
     if (this.clockText !== text) this.clockText = text
+  },
+
+  /** The street in both views: one line when it fits, else two. */
+  setStreet(text) {
+    const [a, b] = twoLines(text, 196, 24, false)
+    if (this.streetA !== a) this.streetA = a
+    if (this.streetB !== b) this.streetB = b
+    // On the map's panel two lines are set smaller.
+    const fits = textWidth(text, 22, false) <= 192
+    const [c, d] = fits ? [text, ''] : twoLines(text, 184, 19, false)
+    const cls = fits ? 'one' : 'two'
+    if (this.mapStreetCls !== cls) this.mapStreetCls = cls
+    if (this.mapStreetA !== c) this.mapStreetA = c
+    if (this.mapStreetB !== d) this.mapStreetB = d
+  },
+
+  setDistance(text) {
+    this.distText = text
+    // Beside the arrow there is room for about 146 px.
+    const cls = textWidth(text, 40, true) <= 146 ? 'd40' : 'd32'
+    if (this.distCls !== cls) this.distCls = cls
+  },
+
+  /** Lets the map glide on at the traveller's speed until the next message corrects it. */
+  moveMap() {
+    if (!this.mapMode || !this.glide) return
+    const y = Math.min(0, Math.round((this.glide * Math.min(GLIDE_MAX_MS, Date.now() - this.glideFrom)) / 1000) - PAD)
+    if (this.worldY !== y) this.worldY = y
   },
 
   showTripLine() {
@@ -340,8 +432,8 @@ export default {
     const arrow = ARROWS[msg.m] || ARROWS.straight
     if (this.arrowSrc !== arrow) this.arrowSrc = arrow
     // On arrival there is no distance left to show.
-    this.distText = msg.m === 'arrive' && !msg.d ? '' : formatDistance(msg.d, this.words.decimal)
-    this.street = msg.o ? this.words.off : (msg.s ? String(msg.s) : '')
+    this.setDistance(msg.m === 'arrive' && !msg.d ? '' : formatDistance(msg.d, this.words.decimal))
+    this.setStreet(msg.o ? this.words.off : (msg.s ? String(msg.s) : ''))
     // `lim` is a posted limit, `el` an estimated one.
     const limit = typeof msg.lim === 'number' ? msg.lim : msg.el
     this.limitText = typeof limit === 'number' ? String(limit) : ''
@@ -359,12 +451,16 @@ export default {
         const src = '/common/img/h_' + (map.a || 0) + '.png'
         if (this.headSrc !== src) this.headSrc = src
         this.headX = w[w.length - 2] - HEAD / 2
-        this.headY = w[w.length - 1] - HEAD / 2
+        this.headY = w[w.length - 1] - HEAD / 2 + PAD
       } else {
         this.headX = OFF
         this.headY = OFF
       }
       this.boxes = boxes(map.b || [], BOX_SLOTS)
+      // `g`: how many pixels a second the road moves towards the traveller.
+      this.glide = typeof map.g === 'number' ? Math.max(0, map.g) : 0
+      this.glideFrom = Date.now()
+      if (this.worldY !== -PAD) this.worldY = -PAD
     }
     if (map && !this.hasMap) this.hasMap = true
     if (!map && this.hasMap) this.clearMap()
@@ -391,8 +487,8 @@ export default {
     this.navigating = false
     this.cardCls = 'idle'
     this.arrowSrc = '/common/logo.png'
-    this.distText = ''
-    this.street = this.words.hint
+    this.setDistance('')
+    this.setStreet(this.words.hint)
     this.limitText = ''
     this.speedText = ''
     this.footText = 'v' + VERSION
@@ -404,6 +500,8 @@ export default {
   /** Takes the last picture off the map; all slots stay, parked outside it. */
   clearMap() {
     this.hasMap = false
+    this.glide = 0
+    this.worldY = -PAD
     this.roadDots = plot([], ROAD_STEP, ROAD_DOT, ROAD_SLOTS, false)
     this.stubDots = plot([], DOT_STEP, STUB_DOT, STUB_SLOTS, true)
     this.shaftDots = plot([], SHAFT_STEP, SHAFT_DOT, SHAFT_SLOTS, false)
@@ -415,6 +513,10 @@ export default {
   // The choice of view lives on the band: Mi Fitness does not pass band messages back to the
   // phone on every model, so the phone cannot be told.
   toggleView() {
+    // One touch can arrive twice: from the view and from the page around it, or as a tap and a swipe.
+    const now = Date.now()
+    if (now - this.lastToggleAt < 400) return
+    this.lastToggleAt = now
     this.mapMode = !this.mapMode
   },
 
@@ -425,7 +527,6 @@ export default {
     } catch (e) {}
   },
 
-  // Every band app must offer its own exit: the system swipe is not guaranteed for one page.
   onBackPress() {
     this.exitApp()
     return true
@@ -433,10 +534,9 @@ export default {
 
   onSwipe(e) {
     if (!e) return
-    // Horizontal swipes are left to leaving the app: which of them the system treats as "back"
-    // differs between bands, and an app that cannot be left has to be uninstalled.
-    if (e.direction === 'right') this.exitApp()
-    else if (e.direction === 'up' || e.direction === 'down') this.toggleView()
+    // A sideways swipe does nothing here. On the Band 11 the system itself leaves the app on one
+    // (seen by swiping left), which the app cannot prevent and need not repeat.
+    if (e.direction === 'up' || e.direction === 'down') this.toggleView()
   },
 
   exitApp() {
@@ -458,6 +558,13 @@ export default {
   width: 212px;
   height: 520px;
   background-color: #161c23;
+}
+.world {
+  position: absolute;
+  left: 0px;
+  top: -40px;
+  width: 212px;
+  height: 440px;
 }
 .dot {
   position: absolute;
@@ -583,19 +690,30 @@ export default {
   margin-right: 6px;
 }
 .distsmall {
-  height: 54px;
-  font-size: 40px;
   font-weight: bold;
   color: #ffffff;
 }
+.d40 {
+  height: 54px;
+  font-size: 40px;
+}
+.d32 {
+  height: 44px;
+  font-size: 32px;
+}
 .streetsmall {
   width: 196px;
-  height: 32px;
-  font-size: 22px;
   color: #ffffff;
   text-align: center;
   lines: 1;
-  text-overflow: ellipsis;
+}
+.one {
+  height: 32px;
+  font-size: 22px;
+}
+.two {
+  height: 25px;
+  font-size: 19px;
 }
 .tripsmall {
   width: 168px;
@@ -636,14 +754,19 @@ export default {
   color: #ffffff;
   text-align: center;
 }
-.street {
+.streetbox {
   width: 204px;
   height: 64px;
+  flex-direction: column;
+  align-items: center;
+}
+.street {
+  width: 204px;
+  height: 32px;
   font-size: 24px;
   color: #ffffff;
   text-align: center;
-  lines: 2;
-  text-overflow: ellipsis;
+  lines: 1;
 }
 .speedrow {
   margin-top: 2px;

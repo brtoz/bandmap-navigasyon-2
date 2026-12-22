@@ -39,6 +39,20 @@ export function headingAlong(route: NavigationRoute, along: number): number {
   return bearing(route.geometry[segment], route.geometry[Math.min(segment + 1, route.geometry.length - 1)]);
 }
 
+/**
+ * Where the shown position should be when the next fix is due, `seconds` from now: ahead of the
+ * last fix by the distance covered meanwhile, so that the arrow keeps up with the traveller
+ * instead of running one fix behind.
+ * @param shown where the arrow is now, @param pace metres a second along the route
+ */
+export function glideTarget(shown: number, fix: number, pace: number, seconds: number, end: number): number {
+  const ahead = pace < 0.5 ? 0 : Math.min(40, pace * Math.min(seconds, 1.5));
+  const target = Math.min(end, fix + ahead);
+  // While braking the arrow is a little too far: it waits rather than driving backwards.
+  if (target < shown && pace >= 0.5 && shown - target < 25) return shown;
+  return target;
+}
+
 /** Turns part of the way from one direction to another, the short way round. */
 export function glideHeading(from: number, to: number, share: number): number {
   const turn = ((to - from + 540) % 360) - 180;

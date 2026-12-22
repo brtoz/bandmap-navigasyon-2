@@ -95,5 +95,8 @@ export const DEFAULT_BAND_DISPLAY_SETTINGS: BandDisplaySettings = {
 
 export const DEFAULT_MAP_SETTINGS: MapSettings = { terrain: true };
 
+/** Walking pace, for the time a walk takes and for the simulated trip, in km/h. */
+export const WALKING_KMH = 6;
+
 /** Speed of the simulated trip, per travel mode, in km/h. */
-export const SIMULATION_SPEED: Record<TravelMode, number> = { driving: 40, cycling: 18, walking: 5 };
+export const SIMULATION_SPEED: Record<TravelMode, number> = { driving: 40, cycling: 18, walking: WALKING_KMH };
