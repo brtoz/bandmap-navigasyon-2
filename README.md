@@ -1,7 +1,6 @@
 # BandMap
 
-Android telefondaki navigasyonu Xiaomi Smart Band 11'e taşıyan uygulama: dönüş oku, mesafe, sokak
-adı ve rota haritası bileğinizde.
+Android telefondaki navigasyonu Xiaomi Smart Band 11'e taşıyan uygulama: Rota haritası bileğinizde.
 
 > "Navigasyonunuz, doğrudan bileğinizde."
 
