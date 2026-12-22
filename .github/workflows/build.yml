@@ -29,11 +29,21 @@ jobs:
           fi
           umask 077
           K="$RUNNER_TEMP/key.p12"
-          printf '%s' "$SIGNING_KEY_BASE64" | tr -d '[:space:]' | base64 -d > "$K"
+          P="$RUNNER_TEMP/key.pass"
+          # Yapıştırırken araya giren boşluk ve satır sonları atılır.
+          printf '%s' "$SIGNING_PASSWORD" | tr -d '[:space:]' > "$P"
+          if ! printf '%s' "$SIGNING_KEY_BASE64" | tr -d '[:space:]' | base64 -d > "$K" 2>/dev/null || ! openssl asn1parse -inform DER -in "$K" > /dev/null 2>&1; then
+            echo "::error::SIGNING_KEY_BASE64 eksik ya da bozuk. Değerin tamamını tek satır olarak yeniden yapıştırın."
+            exit 1
+          fi
+          if ! openssl pkcs12 -in "$K" -noout -passin "file:$P" 2>/dev/null; then
+            echo "::error::SIGNING_PASSWORD bu anahtarın parolası değil. Yalnızca parolayı, başka hiçbir şey eklemeden yeniden yapıştırın."
+            exit 1
+          fi
           # Bileklik uygulaması da aynı anahtarla imzalanır; yoksa Mi Fitness mesaj taşımaz.
           mkdir -p band-app/sign/debug band-app/sign/release
-          openssl pkcs12 -in "$K" -nocerts -nodes -passin env:SIGNING_PASSWORD | openssl pkcs8 -topk8 -nocrypt -out band-app/sign/debug/private.pem
-          openssl pkcs12 -in "$K" -clcerts -nokeys -passin env:SIGNING_PASSWORD | openssl x509 -out band-app/sign/debug/certificate.pem
+          openssl pkcs12 -in "$K" -nocerts -nodes -passin "file:$P" | openssl pkcs8 -topk8 -nocrypt -out band-app/sign/debug/private.pem
+          openssl pkcs12 -in "$K" -clcerts -nokeys -passin "file:$P" | openssl x509 -out band-app/sign/debug/certificate.pem
           cp band-app/sign/debug/*.pem band-app/sign/release/
 
       - uses: actions/setup-node@v7
@@ -87,22 +97,20 @@ jobs:
           ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=arm64-v8a
 
       - name: İmzala
-        env:
-          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: |
           TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           VERSION="$(node -p "require('./android-app/app.json').expo.version")"
           APK="out/bandmap-$VERSION.apk"
           mkdir -p out
           "$TOOLS/zipalign" -p -f 4 android-app/android/app/build/outputs/apk/release/app-release.apk "$APK"
-          "$TOOLS/apksigner" sign --ks "$RUNNER_TEMP/key.p12" --ks-type pkcs12 --ks-key-alias bandmap --ks-pass env:SIGNING_PASSWORD "$APK"
+          "$TOOLS/apksigner" sign --ks "$RUNNER_TEMP/key.p12" --ks-type pkcs12 --ks-key-alias bandmap --ks-pass "file:$RUNNER_TEMP/key.pass" "$APK"
           "$TOOLS/apksigner" verify --print-certs "$APK" | grep SHA-256
           rm -f out/*.idsig
           cp band-app/dist/*.rpk out/
 
       - name: Anahtarı sil
         if: always()
-        run: rm -rf "$RUNNER_TEMP/key.p12" band-app/sign android-app/.env.local
+        run: rm -rf "$RUNNER_TEMP/key.p12" "$RUNNER_TEMP/key.pass" band-app/sign android-app/.env.local
 
       - uses: actions/upload-artifact@v7
         with:
