@@ -8,10 +8,10 @@ Xiaomi, Mi Fitness ve AstroBox ile bağlantılı değildir.
 
 ## 📥 İndir
 
-[![APK indir](https://img.shields.io/github/v/release/brtoz/bandmap-navigasyon-2?style=for-the-badge&color=red&label=APK%20indir&logo=android)](https://github.com/brtoz/bandmap-navigasyon-2/releases/latest/download/bandmap.apk)
-[![Bileklik RPK indir](https://img.shields.io/github/v/release/brtoz/bandmap-navigasyon-2?style=for-the-badge&color=red&label=Bileklik%20RPK%20indir&logo=xiaomi)](https://github.com/brtoz/bandmap-navigasyon-2/releases/latest/download/bandmap-bileklik.rpk)
+[![APK indir](https://img.shields.io/github/v/release/brtoz/mi-bandmap?style=for-the-badge&color=red&label=APK%20indir&logo=android)](https://github.com/brtoz/mi-bandmap/releases/latest/download/bandmap.apk)
+[![Bileklik RPK indir](https://img.shields.io/github/v/release/brtoz/mi-bandmap?style=for-the-badge&color=red&label=Bileklik%20RPK%20indir&logo=xiaomi)](https://github.com/brtoz/mi-bandmap/releases/latest/download/bandmap-bileklik.rpk)
 
-**[En son sürümü indir (APK)](https://github.com/brtoz/bandmap-navigasyon-2/releases/latest/download/bandmap.apk)** · [Bileklik uygulaması (RPK)](https://github.com/brtoz/bandmap-navigasyon-2/releases/latest/download/bandmap-bileklik.rpk) · [Tüm sürümler ve notları](https://github.com/brtoz/bandmap-navigasyon-2/releases)
+**[En son sürümü indir (APK)](https://github.com/brtoz/mi-bandmap/releases/latest/download/bandmap.apk)** · [Bileklik uygulaması (RPK)](https://github.com/brtoz/mi-bandmap/releases/latest/download/bandmap-bileklik.rpk) · [Tüm sürümler ve notları](https://github.com/brtoz/mi-bandmap/releases)
 
 - Android 7.0 ve üzeri, 64 bit ARM telefonlar; Mi Fitness ile eşleştirilmiş Xiaomi Smart Band 11.
 - Kurulum adımları için: [Kurulum](#kurulum-kullanıcı). İki dosyayı birlikte kurun.
@@ -78,8 +78,8 @@ Telefon (uygulamanın tarayıcı sürümünden ekran görüntüleri):
 Gerekenler: Android telefon, Mi Fitness ile eşleştirilmiş Xiaomi Smart Band 11 (Band 10 aynı ekrana
 sahip ama denenmedi) ve bilekliğe uygulama kurmak için AstroBox.
 
-1. **Telefon:** [`bandmap.apk`](https://github.com/brtoz/bandmap-navigasyon-2/releases/latest/download/bandmap.apk) dosyasını indirip kurun.
-2. **Bileklik:** [`bandmap-bileklik.rpk`](https://github.com/brtoz/bandmap-navigasyon-2/releases/latest/download/bandmap-bileklik.rpk) dosyasını AstroBox ile kurun
+1. **Telefon:** [`bandmap.apk`](https://github.com/brtoz/mi-bandmap/releases/latest/download/bandmap.apk) dosyasını indirip kurun.
+2. **Bileklik:** [`bandmap-bileklik.rpk`](https://github.com/brtoz/mi-bandmap/releases/latest/download/bandmap-bileklik.rpk) dosyasını AstroBox ile kurun
    (QuickApp → dosyayı seçin). AstroBox bilekliğin anahtarını ister ve her bağlantıda Bluetooth
    eşleştirmesini yeniler; ayrıntılar [band-app/README.md](band-app/README.md) içinde.
 3. AstroBox'ı kapatın, Mi Fitness'ı açın ve bilekliğe bağlanmasını bekleyin.
@@ -135,7 +135,7 @@ paylaşmayın; paylaşacaksanız anahtarsız derleyin.
 ### APK'yı GitHub'da üretmek
 
 **Actions → "APK ve RPK üret" → Run workflow** iki uygulamayı da derler, imzalar ve
-[Releases](https://github.com/brtoz/bandmap-navigasyon-2/releases) sayfasında yayımlar; yukarıdaki indirme bağlantıları son
+[Releases](https://github.com/brtoz/mi-bandmap/releases) sayfasında yayımlar; yukarıdaki indirme bağlantıları son
 sürümü gösterir. Sürüm numarası değişip `main`'e gönderilince de kendiliğinden çalışır. Özel depoda yayımlamaz;
 dosyalar çalışmanın sayfasındaki **Artifacts → bandmap** içinde kalır (14 gün).
 
