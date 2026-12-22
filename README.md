@@ -156,15 +156,6 @@ Geoapify dışında hiçbiri hesap ya da anahtar istemez; uygulamada **Ayarlar �
 | Valhalla (FOSSGIS sunucusu) | Rota, alternatifler, hız sınırları, kavşaklardaki yan yollar | MIT |
 | Nominatim, OSRM | Son yedek: Photon ya da Valhalla yanıt vermezse | GPL 3.0 · BSD 2-Clause |
 
-**Bilerek kullanılmayanlar** (araştırıldı, nedenleri [mimari belgesinde](docs/ARCHITECTURE.md#data-sources)):
-
-| Kaynak | Neden yok |
-|---|---|
-| Esri World Imagery (uydu) | Anahtarsız adres teknik olarak çalışıyor ama Esri'nin koşulları Esri yazılımı ya da ücretli abonelik istiyor. Lisanslı yol ArcGIS hesabı ve uygulamaya gömülü anahtar gerektirir |
-| Foursquare OS Places | Veri artık hesap ve belirteçle indiriliyor; sorgulanabilir açık bir servis yok |
-| Overture Maps (yollar, yerler, binalar) · Microsoft Building Footprints | Yalnızca toplu indirme ve "üretimde kullanmayın" notlu deneme karoları var; sunucusuz bir telefon uygulaması için arama ya da rota servisi sunmuyor. Microsoft binaları ayrıca yalnızca toplu dosya olarak yayımlanıyor |
-| MapLibre'nin saat sürümü | Bileklikte çizim alanı (canvas) yok; harita telefonda hesaplanıp kutu ve noktalarla çiziliyor |
-
 ## Tasarım
 
 - **Renkler:** tek marka rengi yeşil (`#0B8043`): logo, düğmeler, talimat kartı ve bileklik paneli. Mavi yalnızca haritadaki rota ve yön oku için kullanılır.
