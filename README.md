@@ -8,13 +8,18 @@ Xiaomi, Mi Fitness ve AstroBox ile bağlantılı değildir.
 
 ## 📥 İndir
 
-**[Telefon uygulamasını indir (APK)](https://github.com/brtoz/mi-bandmap/releases/latest/download/bandmap.apk)** · **[Bileklik uygulamasını indir (RPK)](https://github.com/brtoz/mi-bandmap/releases/latest/download/bandmap-bileklik.rpk)** · [Tüm sürümler ve notları](https://github.com/brtoz/mi-bandmap/releases)
+[![APK indir](https://img.shields.io/github/v/release/brtoz/mi-bandmap?style=for-the-badge&color=red&label=APK%20indir&logo=android)](https://github.com/brtoz/mi-bandmap/releases/latest/download/bandmap.apk)
+[![Bileklik RPK indir](https://img.shields.io/github/v/release/brtoz/mi-bandmap?style=for-the-badge&color=red&label=Bileklik%20RPK%20indir&logo=xiaomi)](https://github.com/brtoz/mi-bandmap/releases/latest/download/bandmap-bileklik.rpk)
+
+**[En son sürümü indir (APK)](https://github.com/brtoz/mi-bandmap/releases/latest/download/bandmap.apk)** · [Bileklik uygulaması (RPK)](https://github.com/brtoz/mi-bandmap/releases/latest/download/bandmap-bileklik.rpk) · [Tüm sürümler ve notları](https://github.com/brtoz/mi-bandmap/releases)
 
 - Android 7.0 ve üzeri, 64 bit ARM telefonlar; Mi Fitness ile eşleştirilmiş Xiaomi Smart Band 11.
-- İki dosyayı birlikte kurun. Adımlar: [Kurulum](#kurulum-kullanıcı).
+- Kurulum adımları için: [Kurulum](#kurulum-kullanıcı). İki dosyayı birlikte kurun.
 - Dosyaları yalnızca bu deponun Releases bölümünden indirin. Her sürümün altında dosyaların SHA-256 özeti ve imza
   sertifikasının parmak izi yazılıdır; başka yerlerden alınan kopyalara güvenmeyin.
 - Bu APK'da Geoapify anahtarı yoktur: arama Photon ile yapılır, hız sınırı yalnızca haritada kayıtlı yollarda görünür.
+
+---
 
 ## Ekranlar
 
