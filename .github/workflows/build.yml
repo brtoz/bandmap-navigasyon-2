@@ -138,8 +138,27 @@ jobs:
           mkdir release
           cp out/*.apk release/bandmap.apk
           cp out/*.rpk release/bandmap-bileklik.rpk
-          if ! gh release view "$TAG" > /dev/null 2>&1; then
-            gh release create "$TAG" --target "$GITHUB_SHA" --title "BandMap $VERSION" \
-              --notes "Telefon: bandmap.apk. Bileklik: bandmap-bileklik.rpk (AstroBox ile). İkisini birlikte kurun; adımlar README'de."
+          TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          CERT="$("$TOOLS/apksigner" verify --print-certs release/bandmap.apk | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)"
+          test -n "$CERT"
+          {
+            echo "- **Telefon:** \`bandmap.apk\`"
+            echo "- **Bileklik:** \`bandmap-bileklik.rpk\` (AstroBox ile kurulur)"
+            echo
+            echo "İkisini birlikte kurun; adımlar [README](https://github.com/$GITHUB_REPOSITORY#kurulum-kullanıcı) içinde."
+            echo
+            echo "**Dosyaların SHA-256 özeti**"
+            echo '```'
+            (cd release && sha256sum bandmap.apk bandmap-bileklik.rpk)
+            echo '```'
+            echo "**İmza sertifikasının SHA-256 parmak izi**"
+            echo '```'
+            echo "$CERT"
+            echo '```'
+          } > notes.md
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" release/* --clobber
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" release/* --target "$GITHUB_SHA" --title "BandMap $VERSION" --notes-file notes.md
           fi
-          gh release upload "$TAG" release/* --clobber

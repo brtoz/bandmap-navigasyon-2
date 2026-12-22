@@ -6,18 +6,15 @@ Android telefondaki navigasyonu Xiaomi Smart Band 11'e taşıyan uygulama: Rota 
 
 Xiaomi, Mi Fitness ve AstroBox ile bağlantılı değildir.
 
-## İndir
+## 📥 İndir
 
-| | Dosya |
-|---|---|
-| **Telefon (Android)** | [**bandmap.apk**](https://github.com/brtoz/mi-bandmap/releases/latest/download/bandmap.apk) |
-| **Bileklik (Smart Band 11)** | [**bandmap-bileklik.rpk**](https://github.com/brtoz/mi-bandmap/releases/latest/download/bandmap-bileklik.rpk) |
+**[Telefon uygulamasını indir (APK)](https://github.com/brtoz/mi-bandmap/releases/latest/download/bandmap.apk)** · **[Bileklik uygulamasını indir (RPK)](https://github.com/brtoz/mi-bandmap/releases/latest/download/bandmap-bileklik.rpk)** · [Tüm sürümler ve notları](https://github.com/brtoz/mi-bandmap/releases)
 
-İkisini birlikte kurun; adımlar [Kurulum](#kurulum-kullanıcı) bölümünde. Bütün sürümler:
-[Releases](https://github.com/brtoz/mi-bandmap/releases).
-
-Bu APK'da Geoapify anahtarı yoktur: arama Photon ile yapılır, hız sınırı yalnızca haritada kayıtlı
-yollarda görünür.
+- Android 7.0 ve üzeri, 64 bit ARM telefonlar; Mi Fitness ile eşleştirilmiş Xiaomi Smart Band 11.
+- İki dosyayı birlikte kurun. Adımlar: [Kurulum](#kurulum-kullanıcı).
+- Dosyaları yalnızca bu deponun Releases bölümünden indirin. Her sürümün altında dosyaların SHA-256 özeti ve imza
+  sertifikasının parmak izi yazılıdır; başka yerlerden alınan kopyalara güvenmeyin.
+- Bu APK'da Geoapify anahtarı yoktur: arama Photon ile yapılır, hız sınırı yalnızca haritada kayıtlı yollarda görünür.
 
 ## Ekranlar
 
