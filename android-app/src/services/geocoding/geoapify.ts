@@ -15,7 +15,8 @@ export interface GeoapifyResult {
 
 export interface GeoapifyGeocodingOptions {
   baseUrl: string;
-  apiKey: string;
+  /** Not needed when `baseUrl` is the proxy, which adds it. */
+  apiKey?: string;
   userAgent: string;
   language?: string;
   /** Minimum time between two requests; the free plan allows five a second. */
@@ -77,7 +78,7 @@ export class GeoapifyGeocodingProvider implements GeocodingProvider {
     const { baseUrl, apiKey, language, userAgent, fetchImpl } = this.options;
     const lang = language ? `&lang=${language}` : '';
     // The key goes last and only into the request itself: never into the cache or a message.
-    const url = `${baseUrl}${path}${lang}&format=json&apiKey=${encodeURIComponent(apiKey)}`;
+    const url = `${baseUrl}${path}${lang}&format=json${apiKey ? `&apiKey=${encodeURIComponent(apiKey)}` : ''}`;
     return this.throttle.run(async () => {
       let body: { results?: GeoapifyResult[] };
       try {

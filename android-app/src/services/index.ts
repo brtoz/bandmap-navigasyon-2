@@ -1,4 +1,4 @@
-import { BUILDING_TILES_URL, GEOAPIFY_KEY, GEOAPIFY_URL, NOMINATIM_URL, OSRM_URLS, PHOTON_URL, USER_AGENT, VALHALLA_URL } from '@/config';
+import { BUILDING_TILES_URL, GEOAPIFY, NOMINATIM_URL, OSRM_URLS, PHOTON_URL, USER_AGENT, VALHALLA_URL } from '@/config';
 import { language } from '@/i18n';
 import { useSettings } from '@/store/settingsStore';
 
@@ -31,13 +31,11 @@ const openSearch: GeocodingProvider = new FallbackGeocodingProvider(
   new PhotonGeocodingProvider({ baseUrl: PHOTON_URL, userAgent: USER_AGENT, language }),
   new NominatimGeocodingProvider({ baseUrl: NOMINATIM_URL, userAgent: USER_AGENT, language }),
 );
-// Geoapify needs a key, given at build time. Without one the app works on the open services alone.
-const geoapify = { baseUrl: GEOAPIFY_URL, apiKey: GEOAPIFY_KEY, userAgent: USER_AGENT, throttle: new Throttle(250) };
-export const geocoding: GeocodingProvider = GEOAPIFY_KEY
-  ? new FallbackGeocodingProvider(new GeoapifyGeocodingProvider({ ...geoapify, language }), openSearch)
+export const geocoding: GeocodingProvider = GEOAPIFY
+  ? new FallbackGeocodingProvider(new GeoapifyGeocodingProvider({ ...GEOAPIFY, userAgent: USER_AGENT, language }), openSearch)
   : openSearch;
-export const speedLimitEstimates: SpeedLimitEstimator | null = GEOAPIFY_KEY
-  ? new GeoapifySpeedLimits({ ...geoapify, throttle: new Throttle(250) })
+export const speedLimitEstimates: SpeedLimitEstimator | null = GEOAPIFY
+  ? new GeoapifySpeedLimits({ ...GEOAPIFY, userAgent: USER_AGENT })
   : null;
 export const deviceLocation: LocationProvider = new DeviceLocationProvider();
 export const buildings: BuildingSource = new TileBuildingSource(BUILDING_TILES_URL);

@@ -101,7 +101,8 @@ export function convertGeoapifyMatch(answer: GeoapifyMatchResponse, route: Navig
 
 export interface GeoapifyLimitsOptions {
   baseUrl: string;
-  apiKey: string;
+  /** Not needed when `baseUrl` is the proxy, which adds it. */
+  apiKey?: string;
   userAgent?: string;
   timeoutMs?: number;
   fetchImpl?: typeof fetch;
@@ -171,7 +172,7 @@ export class GeoapifySpeedLimits implements SpeedLimitEstimator {
     return this.throttle.run(async () => {
       try {
         return await withTimeout(timeoutMs ?? 25_000, signal, async (requestSignal) => {
-          const response = await (fetchImpl ?? fetch)(`${baseUrl}/v1/mapmatching?apiKey=${encodeURIComponent(apiKey)}`, {
+          const response = await (fetchImpl ?? fetch)(`${baseUrl}/v1/mapmatching${apiKey ? `?apiKey=${encodeURIComponent(apiKey)}` : ''}`, {
             method: 'POST',
             signal: requestSignal,
             headers: { 'Content-Type': 'application/json', ...(userAgent ? { 'User-Agent': userAgent } : {}) },

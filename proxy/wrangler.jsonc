@@ -1,0 +1,13 @@
+{
+  "name": "bandmap-proxy",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // İsteklerde konum ve arama metni var; kayıt tutulmaz.
+  "observability": { "enabled": false },
+  "ratelimits": [
+    // Bir adresten dakikada en fazla bu kadar Geoapify kredisi (yaklaşık; Cloudflare konumu başına).
+    { "name": "PER_CLIENT", "namespace_id": "4101", "simple": { "limit": 120, "period": 60 } }
+  ]
+}

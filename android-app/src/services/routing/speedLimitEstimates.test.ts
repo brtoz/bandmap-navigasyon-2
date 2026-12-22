@@ -109,6 +109,19 @@ describe('GeoapifySpeedLimits', () => {
     expect(outcomes).toEqual([]);
   });
 
+  it('sends no key when the proxy adds it', async () => {
+    const urls: string[] = [];
+    const limits = new GeoapifySpeedLimits({
+      baseUrl: 'https://proxy.example', throttle: new Throttle(0),
+      fetchImpl: (async (url: string) => {
+        urls.push(url);
+        return { ok: true, status: 200, json: async () => matched } as Response;
+      }) as unknown as typeof fetch,
+    });
+    await limits.estimate(route, () => {});
+    expect(urls).toEqual(['https://proxy.example/v1/mapmatching']);
+  });
+
   it('asks nothing for someone on foot and fails on a refused key', async () => {
     const seen: { url: string; points: number }[] = [];
     await make(seen).estimate({ ...route, mode: 'walking' }, () => {});

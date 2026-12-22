@@ -1,0 +1,22 @@
+{
+  "name": "bandmap-proxy",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "BandMap'in Geoapify aracısı: anahtar burada durur, uygulamaya girmez",
+  "scripts": {
+    "test": "node --test",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.2"
+  },
+  "cloudflare": {
+    "bindings": {
+      "GEOAPIFY_KEY": {
+        "description": "Geoapify API anahtarınız ([myprojects.geoapify.com](https://myprojects.geoapify.com) → projeniz → API Keys)."
+      }
+    }
+  }
+}
