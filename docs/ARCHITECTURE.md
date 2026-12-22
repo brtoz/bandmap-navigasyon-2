@@ -119,16 +119,3 @@ Details that matter in the code:
   (`useGlide`), ten times a second. Moving straight from fix to fix would cut corners.
 - The band's scale changes with the situation (`bandScale`): closer near a turn, wider above 85 km/h.
 - Photon reads `Accept-Language` when `lang` is missing, so `lang=default` is always sent.
-
-Not used, and why:
-
-| Source | Finding |
-|---|---|
-| Esri World Imagery | The keyless tile endpoint answers, but Esri's terms tie it to Esri software or a paid subscription. The licensed route (ArcGIS Location Platform static basemap tiles) needs an account and a token inside the app. Left out until the owner decides |
-| Foursquare OS Places | Distributed as bulk files behind an account and token; no public query service |
-| Overture Maps | Bulk GeoParquet, plus PMTiles archives that Overture marks "don't use in production" and deletes after 60 days. No search or routing service. A z14 buildings tile in Istanbul is about 0.36 MB compressed |
-| Microsoft Building Footprints | Bulk files per region only; already merged into Overture's buildings theme |
-| MapLibre on the watch | The band has no canvas to draw on, so the phone computes the picture and the band shows boxes and dots |
-
-Any of these can be added later behind the existing interfaces (`GeocodingProvider`,
-`RoutingProvider`, `BuildingSource`) once there is a server or a key to use them with.
