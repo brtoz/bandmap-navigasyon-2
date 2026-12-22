@@ -102,7 +102,7 @@ describe('convertValhallaTrace', () => {
     expect(walking.speedLimits).toEqual([]);
   });
 
-  it('ignores "unlimited", zero and broken edges', () => {
+  it('keeps "unlimited" as 0 and ignores zero and broken edges', () => {
     const odd: ValhallaTraceResponse = {
       edges: [
         { begin_shape_index: 0, end_shape_index: 3, speed_limit: 'unlimited' },
@@ -114,9 +114,9 @@ describe('convertValhallaTrace', () => {
       ],
     };
     const d = convertValhallaTrace(odd, route);
-    expect(d.speedLimits!.map((s) => s.kmh)).toEqual([50, 70]);
-    expect(d.speedLimits![0].from).toBe(route.cumulative[5]);
-    expect(d.speedLimits![0].to).toBe(route.cumulative[10]);
+    expect(d.speedLimits!.map((s) => s.kmh)).toEqual([0, 50, 70]);
+    expect(d.speedLimits![1].from).toBe(route.cumulative[5]);
+    expect(d.speedLimits![1].to).toBe(route.cumulative[10]);
     expect(d.crossings).toEqual([]);
   });
 });

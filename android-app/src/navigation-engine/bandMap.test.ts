@@ -4,7 +4,7 @@ import { convertOsrmRoute, type OsrmResponse } from '@/services/routing/osrm';
 import type { BandDisplaySettings, NavigationRoute } from '@/types';
 
 import fixture from './__fixtures__/osrm-istanbul.json';
-import { BAND_MAP, buildBandMap } from './bandMap';
+import { BAND_MAP, bandScale, buildBandMap, METRES_PER_PIXEL } from './bandMap';
 import { BandUpdatePolicy } from './bandUpdatePolicy';
 import { NavigationEngine } from './NavigationEngine';
 import { simulateTrip } from './simulator';
@@ -30,8 +30,8 @@ function corner(): NavigationRoute {
 
 describe('buildBandMap', () => {
   it('draws the road ahead upwards from the traveller', () => {
-    // 800 m along, heading north; driving is 2 m per pixel, so the corner is 100 px ahead.
-    const map = buildBandMap(corner(), 800, 0, 1000);
+    // 800 m along, heading north; at 2 m per pixel, so the corner is 100 px ahead.
+    const map = buildBandMap(corner(), 800, 0, 1000, undefined, 2);
     const [x0, y0, x1, y1] = map.r;
     expect(x0).toBe(BAND_MAP.userX);
     expect(y0).toBeGreaterThan(BAND_MAP.userY); // starts a little behind the traveller
@@ -41,12 +41,12 @@ describe('buildBandMap', () => {
     expect(map.r[5]).toBe(y1);
     expect(map.m).toEqual([BAND_MAP.userX, BAND_MAP.userY - 100]);
     // The side road to the west is a stub pointing left from the corner.
-    expect(map.s).toEqual([BAND_MAP.userX, BAND_MAP.userY - 100, BAND_MAP.userX - 22, BAND_MAP.userY - 100]);
+    expect(map.s).toEqual([BAND_MAP.userX, BAND_MAP.userY - 100, BAND_MAP.userX - 34, BAND_MAP.userY - 100]);
   });
 
   it('turns the map with the direction of travel', () => {
     // 30 m past the corner, heading east: the road ahead must again point up.
-    const map = buildBandMap(corner(), 1030, 90, undefined);
+    const map = buildBandMap(corner(), 1030, 90, undefined, undefined, 2);
     const n = map.r.length;
     expect(map.r[n - 2]).toBe(BAND_MAP.userX);
     expect(map.r[n - 1]).toBeLessThan(BAND_MAP.userY - 50);
@@ -57,9 +57,9 @@ describe('buildBandMap', () => {
   });
 
   it('draws the turn as an arrow pointing the way out of it', () => {
-    const map = buildBandMap(corner(), 800, 0, 1000);
-    // From 30 px before the corner, through it, to 24 px along the road to the right.
-    expect(map.w).toEqual([BAND_MAP.userX, BAND_MAP.userY - 70, BAND_MAP.userX, BAND_MAP.userY - 100, BAND_MAP.userX + 24, BAND_MAP.userY - 100]);
+    const map = buildBandMap(corner(), 800, 0, 1000, undefined, 2);
+    // From 38 px before the corner, through it, to 44 px along the road to the right.
+    expect(map.w).toEqual([BAND_MAP.userX, BAND_MAP.userY - 62, BAND_MAP.userX, BAND_MAP.userY - 100, BAND_MAP.userX + 44, BAND_MAP.userY - 100]);
     expect(map.a).toBe(4); // a quarter turn clockwise from up: pointing right
   });
 
@@ -71,12 +71,26 @@ describe('buildBandMap', () => {
       box(-90, 10, -30, 50),   // a larger one to the left
       box(200, 0, 204, 4),     // a 4 m shed: too small to draw
       box(-5000, 0, -4000, 900), // far away: outside the map
-    ]);
+    ], 2);
     // Largest first; each box 2 m per pixel, shrunk by a pixel on every side.
     expect(map.b).toEqual([
       BAND_MAP.userX - 45 + 1, BAND_MAP.userY - 25 + 1, 28, 18,
       BAND_MAP.userX + 10 + 1, BAND_MAP.userY - 40 + 1, 18, 18,
     ]);
+  });
+
+  it('comes closer at a turn and widens on a fast road, without flipping back and forth', () => {
+    const normal = METRES_PER_PIXEL.driving;
+    expect(bandScale('driving', 50, 600)).toBe(normal);
+    const near = bandScale('driving', 50, 120, normal);
+    expect(near).toBeLessThan(normal);
+    expect(bandScale('driving', 50, 150, normal)).toBe(normal);
+    expect(bandScale('driving', 50, 150, near)).toBe(near); // stays close a little longer
+    const wide = bandScale('driving', 90, 2000, normal);
+    expect(wide).toBeGreaterThan(normal);
+    expect(bandScale('driving', 75, 2000, wide)).toBe(wide);
+    expect(bandScale('driving', 75, 2000, normal)).toBe(normal);
+    expect(bandScale('walking', 90, 2000)).toBe(METRES_PER_PIXEL.walking);
   });
 
   it('stays small and inside the box on a real route', () => {

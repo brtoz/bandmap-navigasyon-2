@@ -4,6 +4,7 @@ import type {
   NavigationRoute,
   NavigationState,
   RouteStep,
+  SpeedLimitSpan,
 } from '@/types';
 import { distance } from '@/utils/geo';
 
@@ -106,13 +107,15 @@ export class NavigationEngine {
     if (progress.lateral > corridor) {
       this.farFixes += 1;
       if (!lost && this.farFixes >= this.config.offRouteFixes) {
-        this.state = { ...this.state, status: 'off_route', position: toLatLng(fix), distanceFromRoute: progress.lateral, speed: { kmh: this.smoothedKmh } };
+        this.state = { ...this.state, status: 'off_route', position: toLatLng(fix), distanceFromRoute: progress.lateral, speed: { kmh: this.smoothedKmh }, heading: fix.heading };
         events.push({ type: 'off_route', distanceFromRoute: progress.lateral });
       } else {
         this.state = {
           ...this.state,
           position: lost ? toLatLng(fix) : this.state.position,
           distanceFromRoute: progress.lateral,
+          // A slow fix has no direction; the last one stays rather than the old route's.
+          ...(lost && fix.heading !== undefined ? { heading: fix.heading } : {}),
           // One stray fix does not mean another road: the limit stays until the route is lost.
           speed: lost ? { kmh: this.smoothedKmh } : { ...this.state.speed, kmh: this.smoothedKmh },
         };
@@ -196,19 +199,22 @@ export class NavigationEngine {
     };
   }
 
-  /** Current speed, with the posted limit where the route's map data has one. */
+  /** Current speed, with the posted limit where the map data has one, else the estimated one. */
   private speedAt(route: NavigationRoute, status: NavigationState['status']): NavigationState['speed'] {
     // Off the route the traveller is on some other road, whose limit is unknown.
     if (status !== 'navigating') return { kmh: this.smoothedKmh };
-    const span = route.speedLimits?.find((s) => this.along >= s.from && this.along < s.to);
-    return span ? { kmh: this.smoothedKmh, limitKmh: span.kmh } : { kmh: this.smoothedKmh };
+    const here = (s: SpeedLimitSpan) => this.along >= s.from && this.along < s.to;
+    const posted = route.speedLimits?.find(here);
+    if (posted) return posted.kmh > 0 ? { kmh: this.smoothedKmh, limitKmh: posted.kmh } : { kmh: this.smoothedKmh };
+    const estimated = route.estimatedLimits?.find(here);
+    return estimated ? { kmh: this.smoothedKmh, limitKmh: estimated.kmh, limitEstimated: true } : { kmh: this.smoothedKmh };
   }
 
   /**
    * Adds road details that arrived after navigation began, without restarting progress.
    * Ignored when the route has been replaced in the meantime.
    */
-  addRouteDetails(routeId: string, details: Pick<NavigationRoute, 'crossings' | 'speedLimits'>): NavigationRoute | null {
+  addRouteDetails(routeId: string, details: Partial<Pick<NavigationRoute, 'crossings' | 'speedLimits' | 'estimatedLimits'>>): NavigationRoute | null {
     if (!this.route || this.route.id !== routeId) return null;
     this.route = { ...this.route, ...details };
     return this.route;

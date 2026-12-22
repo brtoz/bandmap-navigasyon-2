@@ -1,6 +1,6 @@
 import type { BandDisplaySettings, LatLng, ManeuverType, NavigationRoute, NavigationState } from '@/types';
 
-import { BAND_MAP, buildBandMap, METRES_PER_PIXEL, type BandMap } from './bandMap';
+import { BAND_MAP, bandScale, buildBandMap, type BandMap } from './bandMap';
 
 import type { NavigationEvent } from './NavigationEngine';
 
@@ -21,6 +21,11 @@ export interface BandNavMessage {
   v?: number;
   /** Posted speed limit in km/h. */
   lim?: number;
+  /**
+   * Estimated speed limit in km/h, instead of `lim`; the band draws a grey ring. A field of its
+   * own, so that an older band app shows nothing rather than a red sign.
+   */
+  el?: number;
   /** Arrival time, "HH:MM". */
   eta?: string;
   /** Distance left to the destination, in metres. */
@@ -82,6 +87,7 @@ export class BandUpdatePolicy {
   private seq = 0;
   private lastKey = '';
   private lastSentAt = -Infinity;
+  private scale: number | undefined;
 
   constructor(private options: BandUpdateOptions) {}
 
@@ -116,10 +122,13 @@ export class BandUpdatePolicy {
     // picture with an "off route" card is more use on the wrist than a blank one.
     const mapMode = display.mode === 'map' && !!route && !arrived;
     const along = route ? route.distance - state.distanceRemaining : 0;
+    if (route) this.scale = bandScale(route.mode, state.speed.kmh, state.distanceToManeuver, this.scale);
     // In map mode the picture changes as the traveller moves: a new message every 3 band pixels.
-    const mapStep = mapMode && route ? Math.floor(along / (METRES_PER_PIXEL[route.mode] * 3)) : '';
-    const limit = display.showSpeedLimit ? (state.speed.limitKmh ?? '') : '';
-    const key = `${state.status}|${maneuver}|${d}|${street}|${mapStep}|${limit}`;
+    const mapStep = mapMode && route ? `${this.scale}/${Math.floor(along / ((this.scale ?? 1) * 3))}` : '';
+    const limit = display.showSpeedLimit ? `${state.speed.limitKmh ?? ''}${state.speed.limitEstimated ? '~' : ''}` : '';
+    // In steps of 3 km/h, with standing still as a step of its own.
+    const speed = display.showSpeed ? Math.ceil(Math.round(state.speed.kmh) / 3) : '';
+    const key = `${speed}|${state.status}|${maneuver}|${d}|${street}|${mapStep}|${limit}`;
 
     const changed = key !== this.lastKey;
     const sinceLast = now - this.lastSentAt;
@@ -133,7 +142,10 @@ export class BandUpdatePolicy {
     if (state.status === 'off_route') message.o = 1;
     if (street) message.s = street;
     if (display.showSpeed) message.v = Math.round(state.speed.kmh);
-    if (display.showSpeedLimit && state.speed.limitKmh !== undefined) message.lim = state.speed.limitKmh;
+    if (display.showSpeedLimit && state.speed.limitKmh !== undefined) {
+      if (state.speed.limitEstimated) message.el = state.speed.limitKmh;
+      else message.lim = state.speed.limitKmh;
+    }
     if (display.showEta && state.eta !== null) message.eta = formatClock(state.eta);
     if (!arrived) {
       message.rem = displayDistance(state.distanceRemaining);
@@ -146,9 +158,9 @@ export class BandUpdatePolicy {
     if (mapMode && route) {
       const next = route.steps[state.stepIndex + 1];
       // Everything the map can show lies within its diagonal of the traveller.
-      const reach = Math.hypot(BAND_MAP.width, BAND_MAP.height) * METRES_PER_PIXEL[route.mode];
+      const reach = Math.hypot(BAND_MAP.width, BAND_MAP.height) * (this.scale ?? 1);
       const around = state.position && this.options.buildingsNear ? this.options.buildingsNear(state.position, reach) : undefined;
-      message.map = buildBandMap(route, along, state.bearing, next?.startDistance, around);
+      message.map = buildBandMap(route, along, state.bearing, next?.startDistance, around, this.scale);
     }
     return message;
   }

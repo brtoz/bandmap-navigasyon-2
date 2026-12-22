@@ -231,6 +231,30 @@ describe('speed limits', () => {
     expect(seen.get(undefined)).toBeGreaterThan(10);
   });
 
+  it('uses an estimate only where no limit is posted, and says so', () => {
+    const engine = new NavigationEngine();
+    engine.setRoute(limited);
+    engine.addRouteDetails(route.id, { estimatedLimits: [{ from: 0, to: route.distance, kmh: 70 }] });
+    let estimates = 0;
+    for (const fix of simulateTrip(limited, { speedKmh: 40, intervalMs: 1000 })) {
+      const { state } = engine.update(fix);
+      if (state.status !== 'navigating') continue;
+      const along = limited.distance - state.distanceRemaining;
+      const posted = along >= 300 && along < 900;
+      expect(state.speed.limitKmh).toBe(posted ? 50 : 70);
+      expect(state.speed.limitEstimated).toBe(posted ? undefined : true);
+      if (!posted) estimates += 1;
+    }
+    expect(estimates).toBeGreaterThan(10);
+  });
+
+  it('shows no estimate where the road is posted as unlimited', () => {
+    const engine = new NavigationEngine();
+    engine.setRoute({ ...route, speedLimits: [{ from: 0, to: route.distance, kmh: 0 }], estimatedLimits: [{ from: 0, to: route.distance, kmh: 130 }] });
+    const [fix] = [...simulateTrip(route, { speedKmh: 40, intervalMs: 1000 })].slice(5);
+    expect(engine.update(fix).state.speed.limitKmh).toBeUndefined();
+  });
+
   it('accepts details that arrive during the trip without restarting it', () => {
     const engine = new NavigationEngine();
     engine.setRoute(route);

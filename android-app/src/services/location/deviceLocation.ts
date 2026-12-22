@@ -36,10 +36,10 @@ export class DeviceLocationProvider implements LocationProvider {
   }
 
   async watch(onFix: (fix: LocationData) => void, onError: (message: string) => void): Promise<LocationSubscription> {
-    // One fix a second or every five metres, whichever comes later: enough for turn-by-turn
-    // without keeping the GPS at its maximum rate.
+    // One fix a second, also while standing: without them the speed would stay at its last value
+    // at a red light, and the band would take the silence for a lost phone.
     return Location.watchPositionAsync(
-      { accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 5 },
+      { accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0 },
       (l) => onFix(toFix(l)),
       onError,
     );

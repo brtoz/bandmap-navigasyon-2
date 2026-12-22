@@ -29,17 +29,31 @@ export interface BandMap {
  */
 export const BAND_MAP = { width: 212, height: 360, userX: 106, userY: 300 } as const;
 
-/** Metres per band pixel: about 600 m of road ahead when driving, 180 m on foot. */
-export const METRES_PER_PIXEL: Record<TravelMode, number> = { driving: 2, cycling: 1.2, walking: 0.6 };
+/** Metres per band pixel in normal travel: about 330 m of road ahead when driving, 120 m on foot. */
+export const METRES_PER_PIXEL: Record<TravelMode, number> = { driving: 1.1, cycling: 0.7, walking: 0.4 };
+
+/**
+ * The scale for the moment: closer at a turn, wider on a fast road. `previous` is the scale in
+ * use, so that a speed or distance hovering around a limit does not flip the map back and forth.
+ */
+export function bandScale(mode: TravelMode, kmh: number, distanceToManeuver: number, previous?: number): number {
+  const normal = METRES_PER_PIXEL[mode];
+  const near = Math.round(normal * 0.65 * 100) / 100;
+  const wide = mode === 'driving' ? 2 : normal;
+  const nearLimit = (mode === 'driving' ? 130 : 60) * (previous === near ? 1.3 : 1);
+  if (distanceToManeuver <= nearLimit) return near;
+  if (mode === 'driving' && kmh >= (previous === wide ? 70 : 85)) return wide;
+  return normal;
+}
 
 const BEHIND_PX = 44;
 const MAX_VERTICES = 18;
-const MAX_STUBS = 10;
-const STUB_PX = 22;
+const MAX_STUBS = 8;
+const STUB_PX = 34;
 const MAX_BUILDINGS = 26;
 /** How far before and after the maneuver point the turn arrow runs, in pixels. */
-const ARROW_BEFORE_PX = 30;
-const ARROW_AFTER_PX = 24;
+const ARROW_BEFORE_PX = 38;
+const ARROW_AFTER_PX = 44;
 const RAD = Math.PI / 180;
 const EARTH_RADIUS_M = 6371008.8;
 
@@ -97,8 +111,9 @@ export function buildBandMap(
   maneuverAlong?: number,
   /** Outlines of buildings around the traveller, when the phone has them. */
   buildings?: { ring: LatLng[] }[],
+  /** Metres per band pixel. */
+  scale: number = METRES_PER_PIXEL[route.mode],
 ): BandMap {
-  const scale = METRES_PER_PIXEL[route.mode];
   const origin = pointAlong(route.geometry, route.cumulative, along).point;
   const project = projector(origin, bearing, scale);
 
@@ -182,7 +197,7 @@ export function buildBandMap(
       const w = x1 - x0;
       const h = y1 - y0;
       // Skip specks, and outlines so large they would cover the map rather than describe it.
-      if (w < 5 || h < 5 || w * h > BAND_MAP.width * BAND_MAP.height * 0.2) continue;
+      if (w < 5 || h < 5 || w * h > BAND_MAP.width * BAND_MAP.height * 0.3) continue;
       boxes.push({ x: x0, y: y0, w, h });
     }
     boxes.sort((p, q) => q.w * q.h - p.w * p.h);

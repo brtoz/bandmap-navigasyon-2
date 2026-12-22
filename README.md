@@ -27,8 +27,10 @@ Telefon (uygulamanın tarayıcı sürümünden ekran görüntüleri):
 
 - Adres ve yer arama (yazarken öneri), haritadan nokta seçme, son gidilenler
 - Araba, bisiklet ve yaya için rota; alternatif rotalar
-- Adım adım navigasyon: dönüş oku, mesafe, sokak adı, kalan süre, varış saati, hız
-- Araba rotasında hız sınırı levhası (haritada sınır kayıtlıysa); sınır 3 km/sa'ten fazla aşılınca hız kırmızı olur
+- Adım adım navigasyon: büyük dönüş kartı, ardından gelen dönüş ("sonra"), sokak adı, kalan süre, varış saati, hız
+- Yakın, eğik harita: konumunuz gidiş yönünü gösteren mavi bir oktur ve rotanın üzerinde ilerler; sıradaki dönüşte yolun üzerinde beyaz ok çizilir. Harita şehirde ve dönüşlerde yakınlaşır, hızlandıkça uzaklaşır; + / − ile ayarlanır
+- Haritayı elle kaydırabilir, **Ortala** ile yolculuğa dönebilirsiniz
+- Araba rotasında hız sınırı: haritada kayıtlı sınır **kırmızı halkalı** levhayla, kayıtlı olmayan yolda o yol türünün olağan sınırı **gri halkalı ve "tahmini"** yazısıyla gösterilir. Sınır 3 km/sa'ten fazla aşılınca hız kırmızı (tahminde turuncu) olur
 - Haritada arazi gölgesi (ayarlardan kapatılabilir)
 - Rotadan çıkınca otomatik yeniden rota
 - Hareket etmeden denemek için yolculuk simülasyonu
@@ -36,7 +38,8 @@ Telefon (uygulamanın tarayıcı sürümünden ekran görüntüleri):
 
 **Bileklik uygulaması**
 
-- Harita görünümü: önünüzdeki rota, çevredeki binalar, yan sokak çıkışları ve dönüşte yön oku; gidiş yönüne göre döner
+- Harita görünümü: önünüzdeki rota, gidiş yönünü gösteren mavi ok, dönüşte beyaz ok, binalar ve yan sokak çıkışları; gidiş yönüne göre döner, dönüşe yaklaşınca yakınlaşır
+- Altta solda hız, sağda hız sınırı (kırmızı halka: kayıtlı, gri halka: tahmini)
 - Ayrıntı görünümü: büyük dönüş oku, mesafe, sokak adı, hız, hız sınırı
 - Kalan süre, kalan mesafe, varış saati ve ilerleme çubuğu
 - Dönüşlere yaklaşırken titreşim
@@ -50,7 +53,8 @@ Telefon (uygulamanın tarayıcı sürümünden ekran görüntüleri):
 | Telefon → bileklik bağlantısı | Global Xiaomi Smart Band 11'de çalışıyor (Mi Fitness üzerinden, cihaz kimliğiyle) |
 | Bileklik uygulaması | Bileklikte çalışıyor: harita, Türkçe harfler ve gerçek GPS ile bir yolculuk görüldü. Son sürümdeki bina blokları, yön oku, navigasyon işaretçisi ve büyütülmüş yazılar önizlemede doğrulandı, bileklikte henüz görülmedi |
 | Arka planda navigasyon | Yok. Navigasyon yalnızca uygulama ekrandayken çalışıyor |
-| Arama, rota, hız sınırı (1.4.0) | Valhalla (rota, hız sınırı) testlerle ve tarayıcıda canlı sunucuya karşı doğrulandı. Photon yalnızca kayıtlı yanıtlarla test edildi: deneme ortamından sunucusuna ulaşılamadı, tarayıcı denemesi yedek servis Nominatim ile geçti. İkisi de telefonda ve bileklikte henüz denenmedi |
+| Arama ve rota | Photon araması telefonda çalıştı. Geoapify araması ve Valhalla rotası tarayıcı sürümünde canlı sunuculara karşı doğrulandı |
+| Hız sınırı, yön oku, yakın harita (1.5.0) | Testlerle ve tarayıcı sürümünde canlı verilerle doğrulandı; telefonda ve bileklikte henüz denenmedi |
 | Arazi gölgesi | Tarayıcı sürümünde çalışıyor; telefonda henüz görülmedi |
 | Kamera uyarısı | Yok. Açık kaynaklarda güvenilir kamera verisi yok |
 | Sokak ağının tamamı | Yok. Haritada rota, yan sokak çıkışları ve binalar (dikdörtgen bloklar olarak) var; diğer sokaklar çizilmiyor |
@@ -104,6 +108,16 @@ Bileklik ekranının tarayıcı önizlemesi:
 cd band-app && node tools/preview.mjs
 ```
 
+Geoapify anahtarı (isteğe bağlı; anahtarsız uygulama Photon ile arar ve yalnızca kayıtlı hız
+sınırlarını gösterir): derlemeden önce `android-app/.env.local` dosyasına yazın. Bu dosya git'e girmez.
+
+```
+EXPO_PUBLIC_GEOAPIFY_KEY=anahtarınız
+```
+
+Anahtar APK'nın içine girer ve dosyayı alan herkes onu okuyabilir. Anahtarlı APK'yı herkese açık
+paylaşmayın; paylaşacaksanız anahtarsız derleyin.
+
 Android derlemesi, imzalama ve Xiaomi SDK'sının indirilmesi için
 [android-app/README.md](android-app/README.md) dosyasına bakın. İmza anahtarı depoda yoktur;
 `poc/make-keys.sh` ile bir kez üretilir ve iki uygulama da onunla imzalanır.
@@ -128,7 +142,7 @@ Ayrıntılar: [mimari](docs/ARCHITECTURE.md), [yol haritası](docs/DEVELOPMENT_R
 
 ## Veri kaynakları
 
-Hiçbiri hesap ya da anahtar istemez; uygulamada **Ayarlar → Kaynaklar ve lisanslar** ekranında listelenir.
+Geoapify dışında hiçbiri hesap ya da anahtar istemez; uygulamada **Ayarlar → Kaynaklar ve lisanslar** ekranında listelenir.
 
 | Kaynak | Ne için | Lisans |
 |---|---|---|
@@ -137,23 +151,24 @@ Hiçbiri hesap ya da anahtar istemez; uygulamada **Ayarlar → Kaynaklar ve lisa
 | OpenFreeMap | Temel harita karoları; bilekliğe giden bina blokları | MIT |
 | Mapzen Terrain Tiles | Arazi gölgesi (AWS Open Data) | Kaynağa göre değişir; uygulamada listeli |
 | MapLibre | Telefonda harita çizimi | BSD 2-Clause · MIT |
-| Photon (komoot) | Yer arama, yazarken öneri, noktadan adres | Apache 2.0 |
+| Geoapify (anahtar varsa) | Yer arama, yazarken öneri, noktadan adres; sınırı kayıtlı olmayan yollar için tahmini hız sınırı | Ücretsiz plan: günde 3000 kredi, "Powered by Geoapify" ibaresi zorunlu |
+| Photon (komoot) | Aynı arama işi: anahtar yoksa ya da Geoapify yanıt vermezse | Apache 2.0 |
 | Valhalla (FOSSGIS sunucusu) | Rota, alternatifler, hız sınırları, kavşaklardaki yan yollar | MIT |
-| Nominatim, OSRM | Yedek: Photon ya da Valhalla yanıt vermezse | GPL 3.0 · BSD 2-Clause |
+| Nominatim, OSRM | Son yedek: Photon ya da Valhalla yanıt vermezse | GPL 3.0 · BSD 2-Clause |
 
 **Bilerek kullanılmayanlar** (araştırıldı, nedenleri [mimari belgesinde](docs/ARCHITECTURE.md#data-sources)):
 
 | Kaynak | Neden yok |
 |---|---|
 | Esri World Imagery (uydu) | Anahtarsız adres teknik olarak çalışıyor ama Esri'nin koşulları Esri yazılımı ya da ücretli abonelik istiyor. Lisanslı yol ArcGIS hesabı ve uygulamaya gömülü anahtar gerektirir |
-| Geoapify | API anahtarı zorunlu; APK'ya gömülen anahtar korunamaz |
 | Foursquare OS Places | Veri artık hesap ve belirteçle indiriliyor; sorgulanabilir açık bir servis yok |
 | Overture Maps (yollar, yerler, binalar) · Microsoft Building Footprints | Yalnızca toplu indirme ve "üretimde kullanmayın" notlu deneme karoları var; sunucusuz bir telefon uygulaması için arama ya da rota servisi sunmuyor. Microsoft binaları ayrıca yalnızca toplu dosya olarak yayımlanıyor |
 | MapLibre'nin saat sürümü | Bileklikte çizim alanı (canvas) yok; harita telefonda hesaplanıp kutu ve noktalarla çiziliyor |
 
 ## Tasarım
 
-- **Renkler:** tek marka rengi yeşil (`#0B8043`): logo, düğmeler, talimat kartı ve bileklik paneli. Mavi yalnızca haritadaki rota ve konum işaretçisi için kullanılır.
+- **Renkler:** tek marka rengi yeşil (`#0B8043`): logo, düğmeler, talimat kartı ve bileklik paneli. Mavi yalnızca haritadaki rota ve yön oku için kullanılır.
+- **Harita:** OpenFreeMap verisi üzerine BandMap'in kendi çizimi (`android-app/src/components/mapStyle.ts`): koyu lacivert zemin, açık renkli yollar, iri sokak adları, alçak 3B binalar.
 - **Bileklik yazıları:** akıllı saat navigasyonlarındaki gibi az ve iri: mesafe 40 piksel, sokak adı 22, saat 23.
 - **Bileklik önizlemesi:** `node band-app/tools/preview.mjs` gerçek şablonu tarayıcıda çizer; `BANDMAP_FRAMES` ile telefonun ürettiği mesajlar da oynatılabilir.
 
@@ -162,9 +177,12 @@ Hiçbiri hesap ya da anahtar istemez; uygulamada **Ayarlar → Kaynaklar ve lisa
 - Photon ve Valhalla'nın kullanılan sunucuları paylaşımlı topluluk sunucularıdır: az kullanım içindir,
   kesintisiz çalışma sözü yoktur (Valhalla ve OSRM için toplam en fazla saniyede bir istek). Yayın öncesi kendi sunucunuzla
   değiştirilmelidir; adresler `android-app/src/config/index.ts` içindedir.
-- Photon yanıt vermezse arama Nominatim'e düşer; o sırada öneriler kapanır ve arama, ara tuşuna basınca yapılır.
-- Hız sınırı yalnızca OpenStreetMap'te kayıtlı yollarda görünür (İstanbul'daki bir deneme rotasında
-  yolun yaklaşık dörtte birinde). Kayıt yoksa levha gösterilmez; tahmin yapılmaz. Rotadan çıkınca da gösterilmez.
+- Arama sırası Geoapify → Photon → Nominatim. Nominatim'e düşünce öneriler kapanır ve arama, ara tuşuna basınca yapılır.
+- OpenStreetMap'te hız sınırı her yolda kayıtlı değildir. Birer deneme rotasında kayıtlı sınırın payı: İstanbul %80,
+  Ankara %84, İzmir %81, Antalya %58, Eskişehir %29, Gaziantep %12, Konya %0; ara sokaklarda neredeyse hiç yok.
+  Boşluklar Geoapify'ın verdiği, yol türüne göre olağan sınırla doldurulur ve "tahmini" diye işaretlenir. Tahmin
+  yoldaki tabeladan farklı olabilir: **her zaman tabelaya uyun.**
+- Rotadan çıkınca hız sınırı gösterilmez. Bisiklet ve yaya rotalarında da yoktur.
 - Bilekliği Mi Fitness'tan kaldırıp yeniden eklerseniz cihaz kimliği ve AstroBox anahtarı değişir.
 - Bileklik uygulaması yalnızca açıkken mesaj alır.
 - Harita mesajları yaklaşık 1 KB ve saniyede en fazla bir tane; bileklikte bunun akıcılığı henüz ölçülmedi.

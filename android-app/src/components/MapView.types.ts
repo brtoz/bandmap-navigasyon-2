@@ -1,5 +1,6 @@
 import type { StyleProp, ViewStyle } from 'react-native';
 
+import type { TurnArrow } from '@/navigation-engine';
 import type { LatLng } from '@/types';
 
 export type MapCamera =
@@ -7,8 +8,11 @@ export type MapCamera =
   | { kind: 'center'; center: LatLng; zoom: number }
   /** Zoomed out so all the points are visible. */
   | { kind: 'fit'; points: LatLng[] }
-  /** Locked to the traveller, rotated to the direction of travel. */
-  | { kind: 'follow'; center: LatLng; bearing: number; zoom: number; pitch: number };
+  /**
+   * Locked to the traveller, rotated to the direction of travel. `turn` changes when the camera
+   * must go back to the traveller even though nothing else changed.
+   */
+  | { kind: 'follow'; center: LatLng; bearing: number; zoom: number; pitch: number; duration: number; turn?: number };
 
 export interface MapRouteLine {
   id: string;
@@ -21,6 +25,17 @@ export interface MapViewProps {
   camera: MapCamera;
   routes?: MapRouteLine[];
   position?: LatLng | null;
+  /** Direction of travel; with it the traveller is drawn as an arrow instead of a dot. */
+  heading?: number;
+  /**
+   * With a 'follow' camera: whether the map is still locked to the traveller. While it is not,
+   * the camera is left where the user moved it.
+   */
+  following?: boolean;
+  /** Arrow drawn on the road through the next turn. */
+  turnArrow?: TurnArrow | null;
+  /** Called when the user starts moving the map by hand. */
+  onUserMove?: () => void;
   destination?: LatLng | null;
   /** Called with the map centre each time the user stops moving the map. */
   onCenterChange?: (center: LatLng) => void;
@@ -41,6 +56,20 @@ export function routeFeatures(routes: MapRouteLine[]): GeoJSON.FeatureCollection
   };
 }
 
+/** The turn arrow as one line and one closed head. Empty without an arrow. */
+export function turnFeatures(arrow: TurnArrow | null | undefined): GeoJSON.FeatureCollection {
+  if (!arrow) return { type: 'FeatureCollection', features: [] };
+  const xy = (p: LatLng) => [p.lng, p.lat];
+  const head = arrow.head.map(xy);
+  return {
+    type: 'FeatureCollection',
+    features: [
+      { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: arrow.shaft.map(xy) } },
+      { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [head] } },
+    ],
+  };
+}
+
 export function boundsOf(points: LatLng[]): [number, number, number, number] {
   let west = Infinity, south = Infinity, east = -Infinity, north = -Infinity;
   for (const p of points) {
@@ -51,14 +80,3 @@ export function boundsOf(points: LatLng[]): [number, number, number, number] {
   }
   return [west, south, east, north];
 }
-
-/** Soft hill shading that stays readable on the dark map. */
-export const HILLSHADE_PAINT = {
-  'hillshade-exaggeration': 0.35,
-  'hillshade-shadow-color': 'rgba(0, 0, 0, 0.55)',
-  'hillshade-highlight-color': 'rgba(255, 255, 255, 0.14)',
-  'hillshade-accent-color': 'rgba(0, 0, 0, 0.3)',
-} as const;
-
-/** Style layer the shading goes under, so buildings, roads and names stay on top of it. */
-export const HILLSHADE_BELOW_LAYER = 'building';

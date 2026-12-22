@@ -4,7 +4,7 @@ Vela JS quick app for the Xiaomi Smart Band 10 / 11 (212 × 520). It shows what 
 app sends: arrival time, maneuver arrow, distance, street, speed limit and speed, time and distance
 left, trip progress. It vibrates when a message asks for it and answers every message.
 
-**Status: builds, not yet run on a band.**
+**Status: runs on the owner's Band 11. Version 1.5.0 has been checked in the preview only.**
 
 ![Band screens](../docs/img/band-screens-preview.png)
 
@@ -13,8 +13,8 @@ styles and code. It is not a photo of a band: the band's font and renderer diffe
 
 Two full-screen views, switched on the band by a tap (or a swipe up or down):
 
-- **Map:** the route ahead fills the screen, heading up, with the time of day, the speed (and
-  the speed limit when known) and an instruction panel laid over it. The panel is green, amber
+- **Map:** the route ahead fills the screen, heading up, with the time of day, the speed on
+  the left, the speed limit on the right (red ring: posted, grey ring: estimated) and an instruction panel laid over it. The panel is green, amber
   while off route.
 - **Text:** time of day, a large arrow, distance, street, speed, then time left, distance left,
   arrival time and a progress bar.
@@ -25,7 +25,7 @@ Map with real building data, drawn from the messages of a simulated trip through
 
 On the map: buildings as grey blocks (outlines read by the phone from the map's own
 OpenStreetMap tiles and sent as boxes), the route as a smooth blue line, a white arrow over the
-road at the next turn, and the traveller as a pointer.
+road at the next turn, and the traveller as a blue arrow.
 
 The band has no canvas. A road is a row of round dots placed closer together than their own
 size, which reads as a smooth line; side roads are shorter grey rows. Rotated bars were tried
@@ -33,7 +33,7 @@ and dropped: on the Band 11 a rotation set through a style binding is applied wh
 is created but not when it changes, so the bars lay flat on every update after the first.
 
 Seen on the owner's Band 11: map, position marker, Turkish letters, a real trip with GPS.
-**Not yet confirmed there:** the buildings, pointer and turn arrow; how smoothly about 160
+**Not yet confirmed there:** the new arrow, scale and limit sign; how smoothly about 180
 elements redraw during a trip with messages of about 1 kB; vibration; swipe-right exit.
 
 Removing an app from the band: AstroBox → Quick apps → the app's ⋯ → Uninstall.

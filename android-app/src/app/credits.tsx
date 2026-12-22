@@ -3,6 +3,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Card, IconButton } from '@/components/ui';
+import { GEOAPIFY_KEY } from '@/config';
 import { t, type StringKey } from '@/i18n';
 import { colors, spacing } from '@/theme';
 
@@ -23,6 +24,8 @@ const MAPS: Credit[] = [
 ];
 
 const SEARCH_AND_ROUTING: Credit[] = [
+  // Its free plan asks for exactly these words, with a link.
+  ...(GEOAPIFY_KEY ? [{ name: 'Powered by Geoapify', use: 'creditsGeoapify' as const, licence: 'geoapify.com', url: 'https://www.geoapify.com/' }] : []),
   { name: 'Photon (komoot)', use: 'creditsSearch', licence: 'Apache 2.0', url: 'https://photon.komoot.io/' },
   { name: 'Valhalla · FOSSGIS e.V.', use: 'creditsRouting', licence: 'MIT', url: 'https://valhalla.github.io/valhalla/' },
   { name: 'Nominatim', use: 'creditsSearchFallback', licence: 'GPL 3.0', url: 'https://nominatim.org/' },

@@ -1,7 +1,7 @@
 import { SIMULATION_SPEED } from '@/config';
 import { language } from '@/i18n';
 import { BandUpdatePolicy, NavigationEngine, type NavigationEvent } from '@/navigation-engine';
-import { band, buildings, deviceLocation, routing } from '@/services';
+import { band, buildings, deviceLocation, routing, speedLimitEstimates } from '@/services';
 import type { LocationProvider, LocationSubscription } from '@/services/location/LocationProvider';
 import { SimulatedLocationProvider } from '@/services/location/simulatedLocation';
 import { useNavigation } from '@/store/navigationStore';
@@ -122,28 +122,29 @@ class NavigationSession {
   }
 
   /**
-   * Fetches speed limits and side roads for the route being driven, in the background. The
+   * Fetches speed limits (posted and estimated) and side roads for the route being driven, in the background. The
    * trip never waits for them and works without them.
    */
   private loadDetails(route: NavigationRoute): void {
     this.detailsAbort?.abort();
     this.detailsAbort = null;
-    if (!routing.getRouteDetails) return;
     const abort = new AbortController();
     this.detailsAbort = abort;
-    routing
-      .getRouteDetails(route, abort.signal)
-      .then((details) => {
-        if (!details || !this.running || abort.signal.aborted) return;
-        const updated = this.engine.addRouteDetails(route.id, details);
-        if (updated) useNavigation.getState().setActiveRoute(updated);
-      })
-      .catch(() => {
-        // Optional data: without it the band shows no limit sign and no side-road stubs.
-      })
-      .finally(() => {
-        if (this.detailsAbort === abort) this.detailsAbort = null;
-      });
+    const add = (details: Parameters<NavigationEngine['addRouteDetails']>[1]) => {
+      if (!this.running || abort.signal.aborted) return;
+      const updated = this.engine.addRouteDetails(route.id, details);
+      if (updated) useNavigation.getState().setActiveRoute(updated);
+    };
+    // Two services, asked side by side: each adds what it knows when it answers. Optional data:
+    // without it there is no limit sign and there are no side-road stubs.
+    void Promise.allSettled([
+      routing.getRouteDetails?.(route, abort.signal).then((details) => {
+        if (details) add(details);
+      }),
+      speedLimitEstimates?.estimate(route, (estimatedLimits) => add({ estimatedLimits }), abort.signal),
+    ]).finally(() => {
+      if (this.detailsAbort === abort) this.detailsAbort = null;
+    });
   }
 
   private async reroute(fix: LocationData): Promise<void> {

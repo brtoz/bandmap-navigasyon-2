@@ -9,11 +9,15 @@ export const colors = {
   /** BandMap's green: buttons, selections, the logo, the maneuver card, the app icon, the band. */
   accent: '#0B8043',
   maneuver: '#0B8043',
+  /** The "then" tab under the maneuver card. */
+  maneuverDark: '#075A2F',
   accentText: '#FFFFFF',
   success: '#3DDC84',
   warning: '#FFB020',
   danger: '#FF5A5A',
   route: '#3D8BFF',
+  /** Edge of the route, and of the white turn arrow on it. */
+  routeEdge: '#0D3F8F',
   routeAlt: '#5B6675',
 } as const;
 

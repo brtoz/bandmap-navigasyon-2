@@ -21,8 +21,13 @@ export interface LocationData extends LatLng {
 export interface SpeedData {
   /** Smoothed ground speed in km/h. */
   kmh: number;
-  /** Posted limit in km/h. Absent when the map data has none: never guessed. */
+  /** Speed limit in km/h. Absent when no source knows one. */
   limitKmh?: number;
+  /**
+   * True when the limit is not known to be posted: the usual one for this kind of road. The
+   * screens show it differently from a posted limit.
+   */
+  limitEstimated?: boolean;
 }
 
 export type ManeuverType =
@@ -66,11 +71,12 @@ export interface RouteCrossing {
   sideRoads: number[];
 }
 
-/** A stretch of the route with a posted speed limit. */
+/** A stretch of the route with a speed limit. */
 export interface SpeedLimitSpan {
   /** Distances in metres from the route start. */
   from: number;
   to: number;
+  /** 0 where the road is posted as having no limit. */
   kmh: number;
 }
 
@@ -94,6 +100,8 @@ export interface NavigationRoute {
    * missing; absent altogether when the routing service has no such data.
    */
   speedLimits?: SpeedLimitSpan[];
+  /** Limits that may only be the default for the kind of road; used where none is posted. */
+  estimatedLimits?: SpeedLimitSpan[];
   /** Name of the service that produced the route, for attribution. */
   provider: string;
 }
@@ -106,6 +114,8 @@ export interface NavigationState {
   position: LatLng | null;
   /** Bearing of the route at the snapped position, in degrees. */
   bearing: number;
+  /** Off the route: the last direction the phone reported there, when it has reported one. */
+  heading?: number;
   /** Index of the step being travelled. */
   stepIndex: number;
   /** The maneuver the traveller is approaching, and the road it leads onto. */
@@ -172,10 +182,11 @@ export interface BandConnection {
 }
 
 export interface MapConfiguration {
-  styleUrl: string;
-  attribution: string;
+  /** TileJSON address of an OpenMapTiles-schema vector tile set. */
+  tilesUrl: string;
+  /** Address pattern of the label fonts. */
+  glyphsUrl: string;
   defaultZoom: number;
-  navigationZoom: number;
   navigationPitch: number;
 }
 

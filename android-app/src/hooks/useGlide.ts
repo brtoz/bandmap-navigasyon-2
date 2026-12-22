@@ -1,0 +1,79 @@
+import { useEffect, useRef, useState } from 'react';
+
+import { glideHeading, headingAlong } from '@/navigation-engine';
+import type { LatLng, NavigationRoute } from '@/types';
+import { pointAlong } from '@/utils/geo';
+
+const TICK_MS = 100;
+/** Farther than this in one step is a new situation, not movement. */
+const JUMP_M = 300;
+
+export interface Glide {
+  position: LatLng;
+  heading: number;
+  zoom: number;
+}
+
+/**
+ * Moves the shown position along the route from one fix to the next. Fixes come about once a
+ * second; going straight from one to the other would cut every corner, and the traveller's arrow
+ * would leave the road. Pass null while off the route: movement then starts afresh on return.
+ */
+export function useGlide(route: NavigationRoute | null, along: number, zoom: number, kmh: number): Glide | null {
+  const [shown, setShown] = useState<{ id: string; along: number; heading: number; zoom: number } | null>(null);
+  const motion = useRef({ route, id: '', from: 0, to: 0, startedAt: 0, duration: 0, along: 0, heading: 0, zoom: 0, targetZoom: 0 });
+
+  const routeId = route?.id;
+
+  useEffect(() => {
+    const m = motion.current;
+    m.route = route;
+    if (!route) {
+      m.id = '';
+      return;
+    }
+    const now = Date.now();
+    m.targetZoom = zoom;
+    if (m.id !== route.id || Math.abs(along - m.along) > JUMP_M) {
+      m.id = route.id;
+      m.along = along;
+      m.heading = headingAlong(route, along);
+      m.zoom = zoom;
+      m.from = m.to = along;
+      m.startedAt = now;
+      return;
+    }
+    if (m.to === along) return;
+    m.from = m.along;
+    m.to = along;
+    // As long as the last fix took to come, or as the distance takes at this speed when that is
+    // shorter (after a stop), so the movement neither stops nor falls behind.
+    const travel = kmh > 1 ? (Math.abs(m.to - m.from) / (kmh / 3.6)) * 1000 : Infinity;
+    m.duration = Math.max(250, Math.min(4500, now - m.startedAt, travel));
+    m.startedAt = now;
+  }, [route, along, zoom, kmh]);
+
+  useEffect(() => {
+    if (!routeId) return;
+    const timer = setInterval(() => {
+      const m = motion.current;
+      if (!m.route || m.id !== routeId) return;
+      const k = m.duration > 0 ? Math.max(0, Math.min(1, (Date.now() - m.startedAt) / m.duration)) : 1;
+      m.along = m.from + (m.to - m.from) * k;
+      m.heading = glideHeading(m.heading, headingAlong(m.route, m.along), 0.3);
+      m.zoom = Math.abs(m.targetZoom - m.zoom) < 0.01 ? m.targetZoom : m.zoom + (m.targetZoom - m.zoom) * 0.2;
+      const next = { id: m.id, along: m.along, heading: m.heading, zoom: m.zoom };
+      setShown((s) => (s && s.id === next.id && s.along === next.along && s.heading === next.heading && s.zoom === next.zoom ? s : next));
+    }, TICK_MS);
+    return () => {
+      clearInterval(timer);
+      setShown(null);
+    };
+    // By id: road details arriving later give a new object for the same line.
+  }, [routeId]);
+
+  if (!route) return null;
+  // Until the first tick on a new route, the plain position.
+  const at = shown && shown.id === route.id ? shown : { along, heading: headingAlong(route, along), zoom };
+  return { position: pointAlong(route.geometry, route.cumulative, at.along).point, heading: at.heading, zoom: at.zoom };
+}

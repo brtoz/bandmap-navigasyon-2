@@ -59,7 +59,8 @@ Phone → band, JSON with short keys (about 90 bytes):
 | `d` | Distance to the maneuver in metres, rounded as displayed |
 | `s` | Street the maneuver leads onto (optional) |
 | `v` | Speed in km/h (optional) |
-| `lim` | Speed limit in km/h (optional, only when known) |
+| `lim` | Posted speed limit in km/h (optional) |
+| `el` | Estimated limit, sent instead of `lim` when none is posted; the band draws a grey ring, an older band app nothing |
 | `eta` | Arrival time `HH:MM` (optional) |
 | `rem` | Distance left to the destination, metres |
 | `dur` | Time left, minutes |
@@ -91,10 +92,11 @@ Used:
 | Source | Used for | How |
 |---|---|---|
 | OpenStreetMap | All road, place, building and speed-limit data | Through the services below |
-| OpenFreeMap + OpenMapTiles schema | Phone base map; building outlines sent to the band | Style URL and z14 vector tiles, no key |
+| OpenFreeMap + OpenMapTiles schema | Phone base map; building outlines sent to the band | Vector tiles and fonts with BandMap's own style; z14 tiles for the band; no key |
 | Mapzen Terrain Tiles | Hillshade on the phone map | `raster-dem` source, terrarium encoding, AWS Open Data bucket, no key |
 | MapLibre | Map rendering on the phone | MapLibre Native (Android), MapLibre GL JS (browser build) |
-| Photon | Search, suggestions, reverse geocoding | `GET /api/`, `GET /reverse` on `photon.komoot.io` |
+| Geoapify (only with a key) | Search, suggestions, reverse geocoding; estimated speed limits | `GET /v1/geocode/autocomplete`, `/v1/geocode/reverse`, `POST /v1/mapmatching` with the route's own shape |
+| Photon | The same search work without a key or when Geoapify fails | `GET /api/`, `GET /reverse` on `photon.komoot.io` |
 | Valhalla | Routes, alternatives, speed limits, side roads | `POST /route`, `POST /trace_attributes` (`edge_walk`) on the FOSSGIS server |
 | Nominatim, OSRM | Fallbacks | Used only after the primary service fails |
 
@@ -108,7 +110,14 @@ Details that matter in the code:
   stairs and one-way roads that only lead into the junction are never drawn.
 - Valhalla's "enter roundabout" and "exit roundabout" maneuvers are merged into one step that
   carries the exit number and the name of the road the exit leads to.
-- `speed_limit` can be the string `unlimited`; it is treated as "no number to show".
+- `speed_limit` can be the string `unlimited`; it is kept as 0, so no sign and no estimate is shown.
+- Geoapify's `speed_limit` is filled for every road: it equals the posted limit where OpenStreetMap
+  has one and the usual limit of the road class where it has not (checked on recorded answers for the
+  same Istanbul route). The answer does not say which is which, so all of it is treated as an
+  estimate and a posted limit from Valhalla always wins.
+- On the phone the camera and the arrow move along the route's own line between two fixes
+  (`useGlide`), ten times a second. Moving straight from fix to fix would cut corners.
+- The band's scale changes with the situation (`bandScale`): closer near a turn, wider above 85 km/h.
 - Photon reads `Accept-Language` when `lang` is missing, so `lang=default` is always sent.
 
 Not used, and why:
@@ -116,7 +125,6 @@ Not used, and why:
 | Source | Finding |
 |---|---|
 | Esri World Imagery | The keyless tile endpoint answers, but Esri's terms tie it to Esri software or a paid subscription. The licensed route (ArcGIS Location Platform static basemap tiles) needs an account and a token inside the app. Left out until the owner decides |
-| Geoapify | Every endpoint needs an API key (401 without). A key shipped in an APK cannot be protected |
 | Foursquare OS Places | Distributed as bulk files behind an account and token; no public query service |
 | Overture Maps | Bulk GeoParquet, plus PMTiles archives that Overture marks "don't use in production" and deletes after 60 days. No search or routing service. A z14 buildings tile in Istanbul is about 0.36 MB compressed |
 | Microsoft Building Footprints | Bulk files per region only; already merged into Overture's buildings theme |

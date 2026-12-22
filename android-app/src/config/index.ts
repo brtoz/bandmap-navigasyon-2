@@ -1,18 +1,17 @@
 import type { BandDisplaySettings, MapConfiguration, MapSettings, NavigationSettings, TravelMode } from '@/types';
 
 /** Sent with every request to OpenStreetMap-based services, as their usage policies require. */
-export const USER_AGENT = 'BandMap/1.4 (Android navigation companion; https://github.com/brtoz/mi-bandmap)';
+export const USER_AGENT = 'BandMap/1.5 (Android navigation companion; https://github.com/brtoz/mi-bandmap)';
 
 /**
- * Map style. OpenFreeMap serves OpenStreetMap vector tiles without an API key and permits use in
- * apps; the URL is one setting so another provider can replace it.
+ * Map data. OpenFreeMap serves OpenStreetMap vector tiles (OpenMapTiles schema) and label fonts
+ * without an API key and permits use in apps. The colours are BandMap's own: see mapStyle.ts.
  */
 export const MAP: MapConfiguration = {
-  styleUrl: 'https://tiles.openfreemap.org/styles/dark',
-  attribution: '© OpenStreetMap contributors · OpenMapTiles · OpenFreeMap',
-  defaultZoom: 14,
-  navigationZoom: 16.5,
-  navigationPitch: 50,
+  tilesUrl: 'https://tiles.openfreemap.org/planet',
+  glyphsUrl: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+  defaultZoom: 15,
+  navigationPitch: 55,
 };
 
 /**
@@ -59,6 +58,15 @@ export const PHOTON_URL = 'https://photon.komoot.io';
  * cannot do yet: needed before a public release.
  */
 export const NOMINATIM_URL = 'https://nominatim.openstreetmap.org';
+
+/**
+ * Geoapify: place search, and speed limits for roads without a posted one. The free plan needs a
+ * key (3000 credits a day). The key is not in the repository: put it in `android-app/.env.local`
+ * as EXPO_PUBLIC_GEOAPIFY_KEY before building. It ends up inside the APK, where anyone who has
+ * the file can read it. Without a key the app uses the open services only.
+ */
+export const GEOAPIFY_URL = 'https://api.geoapify.com';
+export const GEOAPIFY_KEY = process.env.EXPO_PUBLIC_GEOAPIFY_KEY ?? '';
 
 export const DEFAULT_NAVIGATION_SETTINGS: NavigationSettings = {
   mode: 'driving',

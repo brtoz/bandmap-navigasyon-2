@@ -20,8 +20,8 @@
       <div class="pill">
         <text class="clock">{{clockText}}</text>
       </div>
-      <div class="limit limitmap" if="{{limitText}}">
-        <text class="limitnum">{{limitText}}</text>
+      <div class="limit limitmap {{limitCls}}" if="{{limitText}}">
+        <text class="limitnum limitbig">{{limitText}}</text>
       </div>
       <div class="chip" if="{{speedText}}">
         <text class="chipnum">{{speedText}}</text>
@@ -44,7 +44,7 @@
       <text class="dist">{{distText}}</text>
       <text class="street">{{street}}</text>
       <div class="speedrow">
-        <div class="limit" if="{{limitText}}">
+        <div class="limit {{limitCls}}" if="{{limitText}}">
           <text class="limitnum">{{limitText}}</text>
         </div>
         <text class="speed" if="{{speedText}}">{{speedText}}</text>
@@ -65,7 +65,7 @@ import interconnect from '@system.interconnect'
 import vibrator from '@system.vibrator'
 import brightness from '@system.brightness'
 
-const VERSION = '1.3.0'
+const VERSION = '1.5.0'
 
 const ARROWS = {
   depart: '/common/img/m_straight.png',
@@ -91,16 +91,18 @@ const MAP_H = 360
 // Roads are rows of round dots placed closer together than their own size, so they read as
 // one smooth line. Rotated bars would need fewer elements, but on the Band 11 a rotation set
 // through a style binding is applied only when the element is created, not when it changes.
-const ROAD_DOT = 10
-const STUB_DOT = 6
-const DOT_STEP = 4
-const ROAD_STEP = 5
-const ROAD_SLOTS = 80
-const STUB_SLOTS = 30
+const ROAD_DOT = 14
+const STUB_DOT = 9
+const DOT_STEP = 5
+const ROAD_STEP = 6
+const ROAD_SLOTS = 84
+const STUB_SLOTS = 48
 // The turn arrow: a white line over the road through the next turn, and an arrowhead image.
-const SHAFT_DOT = 6
-const SHAFT_SLOTS = 20
-const HEAD = 28
+const SHAFT_DOT = 8
+const SHAFT_STEP = 4
+const SHAFT_SLOTS = 24
+const HEAD = 40
+const CUT = 10
 const BOX_SLOTS = 26
 const OFF = -40
 
@@ -149,8 +151,9 @@ function plot(flat, step, size, slots, pairs) {
 
 /**
  * Rounds the corners of a line given as x0,y0,x1,y1,… (Chaikin's corner cutting): every corner
- * is replaced by two points a quarter of the way along its two sides, twice over, which turns a
- * line of straight pieces into a smooth curve that stays inside the original. The ends are kept.
+ * is replaced by two points a quarter of the way along its two sides, but no farther than CUT
+ * pixels, twice over. The limit keeps the road and the turn arrow, whose sides differ in length,
+ * on the same curve at a corner. The ends are kept.
  */
 function smooth(flat, passes) {
   let pts = flat
@@ -158,7 +161,9 @@ function smooth(flat, passes) {
     const out = [pts[0], pts[1]]
     for (let i = 0; i + 3 < pts.length; i += 2) {
       const ax = pts[i], ay = pts[i + 1], bx = pts[i + 2], by = pts[i + 3]
-      out.push(ax * 0.75 + bx * 0.25, ay * 0.75 + by * 0.25, ax * 0.25 + bx * 0.75, ay * 0.25 + by * 0.75)
+      const len = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay))
+      const q = len > CUT * 4 ? CUT / len : 0.25
+      out.push(ax + (bx - ax) * q, ay + (by - ay) * q, bx - (bx - ax) * q, by - (by - ay) * q)
     }
     out.push(pts[pts.length - 2], pts[pts.length - 1])
     pts = out
@@ -183,6 +188,8 @@ export default {
     distText: '',
     street: WORDS.tr.hint,
     limitText: '',
+    // Red ring for a posted limit, grey for an estimated one.
+    limitCls: 'posted',
     speedText: '',
     remainText: WORDS.tr.ready,
     remainCls: 'ok',
@@ -335,7 +342,11 @@ export default {
     // On arrival there is no distance left to show.
     this.distText = msg.m === 'arrive' && !msg.d ? '' : formatDistance(msg.d, this.words.decimal)
     this.street = msg.o ? this.words.off : (msg.s ? String(msg.s) : '')
-    this.limitText = typeof msg.lim === 'number' ? String(msg.lim) : ''
+    // `lim` is a posted limit, `el` an estimated one.
+    const limit = typeof msg.lim === 'number' ? msg.lim : msg.el
+    this.limitText = typeof limit === 'number' ? String(limit) : ''
+    const ring = typeof msg.lim === 'number' ? 'posted' : 'guess'
+    if (this.limitCls !== ring) this.limitCls = ring
     this.speedText = typeof msg.v === 'number' ? String(msg.v) : ''
 
     const map = msg.map && msg.map.r && msg.map.r.length >= 4 ? msg.map : null
@@ -343,7 +354,7 @@ export default {
       this.roadDots = plot(smooth(map.r, 2), ROAD_STEP, ROAD_DOT, ROAD_SLOTS, false)
       this.stubDots = plot(map.s || [], DOT_STEP, STUB_DOT, STUB_SLOTS, true)
       const w = map.w && map.w.length >= 6 ? map.w : null
-      this.shaftDots = plot(smooth(w || [], 2), 3, SHAFT_DOT, SHAFT_SLOTS, false)
+      this.shaftDots = plot(smooth(w || [], 2), SHAFT_STEP, SHAFT_DOT, SHAFT_SLOTS, false)
       if (w) {
         const src = '/common/img/h_' + (map.a || 0) + '.png'
         if (this.headSrc !== src) this.headSrc = src
@@ -356,6 +367,7 @@ export default {
       this.boxes = boxes(map.b || [], BOX_SLOTS)
     }
     if (map && !this.hasMap) this.hasMap = true
+    if (!map && this.hasMap) this.clearMap()
 
     this.tripText = typeof msg.dur === 'number' ? msg.dur + ' ' + this.words.min : ''
     this.etaText = msg.eta ? String(msg.eta) : ''
@@ -385,8 +397,19 @@ export default {
     this.speedText = ''
     this.footText = 'v' + VERSION
     this.barWidth = 0
-    this.hasMap = false
+    this.clearMap()
     this.showTripLine()
+  },
+
+  /** Takes the last picture off the map; all slots stay, parked outside it. */
+  clearMap() {
+    this.hasMap = false
+    this.roadDots = plot([], ROAD_STEP, ROAD_DOT, ROAD_SLOTS, false)
+    this.stubDots = plot([], DOT_STEP, STUB_DOT, STUB_SLOTS, true)
+    this.shaftDots = plot([], SHAFT_STEP, SHAFT_DOT, SHAFT_SLOTS, false)
+    this.boxes = boxes([], BOX_SLOTS)
+    this.headX = OFF
+    this.headY = OFF
   },
 
   // The choice of view lives on the band: Mi Fitness does not pass band messages back to the
@@ -440,27 +463,27 @@ export default {
   position: absolute;
 }
 .road {
-  width: 10px;
-  height: 10px;
-  border-radius: 5px;
+  width: 14px;
+  height: 14px;
+  border-radius: 7px;
   background-color: #4f9dff;
 }
 .stub {
-  width: 6px;
-  height: 6px;
-  border-radius: 3px;
-  background-color: #66717f;
+  width: 9px;
+  height: 9px;
+  border-radius: 5px;
+  background-color: #5d6c80;
 }
 .shaft {
-  width: 6px;
-  height: 6px;
-  border-radius: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
   background-color: #ffffff;
 }
 .head {
   position: absolute;
-  width: 28px;
-  height: 28px;
+  width: 40px;
+  height: 40px;
 }
 /* Buildings: plain blocks a shade lighter than the ground, under the roads. */
 .bld {
@@ -470,10 +493,10 @@ export default {
 }
 .me {
   position: absolute;
-  left: 86px;
-  top: 280px;
-  width: 40px;
-  height: 40px;
+  left: 78px;
+  top: 270px;
+  width: 56px;
+  height: 56px;
 }
 .nomap {
   position: absolute;
@@ -504,37 +527,32 @@ export default {
   color: #ffffff;
   text-align: center;
 }
-.limitmap {
-  position: absolute;
-  left: 17px;
-  top: 94px;
-}
 .chip {
   position: absolute;
-  left: 6px;
-  top: 148px;
-  width: 70px;
-  height: 70px;
-  border-radius: 35px;
+  left: 8px;
+  top: 288px;
+  width: 64px;
+  height: 64px;
+  border-radius: 32px;
   border-width: 3px;
-  border-color: #34d27b;
+  border-color: #3b4757;
   background-color: #0e1318;
   flex-direction: column;
   align-items: center;
   justify-content: center;
 }
 .chipnum {
-  width: 62px;
-  height: 34px;
-  font-size: 27px;
+  width: 56px;
+  height: 32px;
+  font-size: 26px;
   font-weight: bold;
   color: #ffffff;
   text-align: center;
 }
 .chipunit {
-  width: 62px;
-  height: 18px;
-  font-size: 13px;
+  width: 56px;
+  height: 17px;
+  font-size: 12px;
   color: #cfd6de;
   text-align: center;
 }
@@ -641,7 +659,6 @@ export default {
   margin-right: 12px;
   border-radius: 24px;
   border-width: 5px;
-  border-color: #e53935;
   background-color: #ffffff;
   align-items: center;
   justify-content: center;
@@ -696,4 +713,23 @@ export default {
   border-radius: 2px;
   background-color: #34d27b;
 }
+
+/* ---- Variants of .limit; last, so that they win over it ---- */
+.limitmap {
+  position: absolute;
+  left: 144px;
+  top: 290px;
+  width: 60px;
+  height: 60px;
+  border-radius: 30px;
+  border-width: 6px;
+  margin-right: 0px;
+}
+.limitbig {
+  width: 48px;
+  height: 34px;
+  font-size: 25px;
+}
+.posted { border-color: #e53935; }
+.guess { border-color: #8a93a3; }
 </style>

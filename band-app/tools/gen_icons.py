@@ -107,24 +107,32 @@ def logo():
 
 
 def marker():
-    """The traveller: a white disc with a blue pointer. The map is always turned to the direction
-    of travel, so the pointer always points up."""
-    n = 40
+    """The traveller: the same blue arrow with a white edge as on the phone. The map is always
+    turned to the direction of travel, so the arrow always points up."""
+    n = 56
+    k = n * S / 72
     img = Image.new("RGBA", (n * S, n * S), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.ellipse([1 * S, 1 * S, (n - 1) * S, (n - 1) * S], fill=(255, 255, 255, 255))
-    d.polygon([(20 * S, 7 * S), (31 * S, 30 * S), (20 * S, 24 * S), (9 * S, 30 * S)], fill=(47, 128, 237, 255))
+
+    def shape(points, color, edge):
+        p = [(x * k, y * k) for x, y in points]
+        d.polygon(p, fill=color)
+        d.line(p + p[:2], fill=color, width=int(edge * k), joint="curve")
+
+    shape([(36, 5), (63, 63), (36, 51), (9, 63)], (14, 19, 24, 255), 10)
+    shape([(36, 6), (62, 62), (36, 50), (10, 62)], (255, 255, 255, 255), 5)
+    shape([(36, 16), (54, 54), (36, 46), (18, 54)], (30, 111, 255, 255), 2)
     return img.resize((n, n), Image.LANCZOS)
 
 
 def arrowhead(sixteenth):
     """A white arrowhead with a dark edge, pointing `sixteenth` sixteenths of a turn clockwise
     from up. One image per direction: the band cannot rotate an element after creating it."""
-    n = 28
+    n = 40
     img = Image.new("RGBA", (n * S, n * S), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.polygon([(14 * S, 1 * S), (27 * S, 25 * S), (1 * S, 25 * S)], fill=(14, 19, 24, 255))
-    d.polygon([(14 * S, 5 * S), (23 * S, 23 * S), (5 * S, 23 * S)], fill=(255, 255, 255, 255))
+    d.polygon([(20 * S, 3 * S), (37 * S, 31 * S), (3 * S, 31 * S)], fill=(13, 63, 143, 255))
+    d.polygon([(20 * S, 8 * S), (32 * S, 28 * S), (8 * S, 28 * S)], fill=(255, 255, 255, 255))
     img = img.rotate(-22.5 * sixteenth, resample=Image.BICUBIC)
     return img.resize((n, n), Image.LANCZOS)
 

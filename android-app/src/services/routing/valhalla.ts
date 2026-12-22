@@ -159,9 +159,10 @@ export function convertValhallaTrace(trace: ValhallaTraceResponse, route: Naviga
     const end = edge.end_shape_index;
     if (!Number.isInteger(begin) || !Number.isInteger(end) || begin < 0 || end > last || begin > end) continue;
 
-    // "unlimited" (some motorways) is not a number to show, so it is treated like no data.
-    if (limitsApply && typeof edge.speed_limit === 'number' && edge.speed_limit > 0 && end > begin) {
-      const kmh = Math.round(edge.speed_limit);
+    // "unlimited" (some motorways) is posted information too: 0, so that no estimate is shown there.
+    const limit = edge.speed_limit === 'unlimited' ? 0 : typeof edge.speed_limit === 'number' && edge.speed_limit > 0 ? edge.speed_limit : null;
+    if (limitsApply && limit !== null && end > begin) {
+      const kmh = Math.round(limit);
       const from = route.cumulative[begin];
       const to = route.cumulative[end];
       const previous = speedLimits[speedLimits.length - 1];
