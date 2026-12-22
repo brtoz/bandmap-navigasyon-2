@@ -6,6 +6,19 @@ Android telefondaki navigasyonu Xiaomi Smart Band 11'e taşıyan uygulama: Rota 
 
 Xiaomi, Mi Fitness ve AstroBox ile bağlantılı değildir.
 
+## İndir
+
+| | Dosya |
+|---|---|
+| **Telefon (Android)** | [**bandmap.apk**](https://github.com/brtoz/mi-bandmap/releases/latest/download/bandmap.apk) |
+| **Bileklik (Smart Band 11)** | [**bandmap-bileklik.rpk**](https://github.com/brtoz/mi-bandmap/releases/latest/download/bandmap-bileklik.rpk) |
+
+İkisini birlikte kurun; adımlar [Kurulum](#kurulum-kullanıcı) bölümünde. Bütün sürümler:
+[Releases](https://github.com/brtoz/mi-bandmap/releases).
+
+Bu APK'da Geoapify anahtarı yoktur: arama Photon ile yapılır, hız sınırı yalnızca haritada kayıtlı
+yollarda görünür.
+
 ## Ekranlar
 
 Bileklik (tarayıcıda, bilekliğin gerçek şablonundan çizilmiş önizleme; fotoğraf değil):
@@ -63,8 +76,8 @@ Telefon (uygulamanın tarayıcı sürümünden ekran görüntüleri):
 Gerekenler: Android telefon, Mi Fitness ile eşleştirilmiş Xiaomi Smart Band 11 (Band 10 aynı ekrana
 sahip ama denenmedi) ve bilekliğe uygulama kurmak için AstroBox.
 
-1. **Telefon:** `bandmap-<sürüm>.apk` dosyasını kurun.
-2. **Bileklik:** `com.bandmap.app.debug.<sürüm>.rpk` dosyasını AstroBox ile kurun
+1. **Telefon:** [`bandmap.apk`](https://github.com/brtoz/mi-bandmap/releases/latest/download/bandmap.apk) dosyasını indirip kurun.
+2. **Bileklik:** [`bandmap-bileklik.rpk`](https://github.com/brtoz/mi-bandmap/releases/latest/download/bandmap-bileklik.rpk) dosyasını AstroBox ile kurun
    (QuickApp → dosyayı seçin). AstroBox bilekliğin anahtarını ister ve her bağlantıda Bluetooth
    eşleştirmesini yeniler; ayrıntılar [band-app/README.md](band-app/README.md) içinde.
 3. AstroBox'ı kapatın, Mi Fitness'ı açın ve bilekliğe bağlanmasını bekleyin.
@@ -119,8 +132,10 @@ paylaşmayın; paylaşacaksanız anahtarsız derleyin.
 
 ### APK'yı GitHub'da üretmek
 
-**Actions → "APK ve RPK üret" → Run workflow** iki uygulamayı da derler ve imzalar. Bitince çalışmanın
-sayfasındaki **Artifacts → bandmap** dosyasını indirin (zip, içinde APK ve RPK var; 14 gün saklanır).
+**Actions → "APK ve RPK üret" → Run workflow** iki uygulamayı da derler, imzalar ve
+[Releases](https://github.com/brtoz/mi-bandmap/releases) sayfasında yayımlar; yukarıdaki indirme bağlantıları son
+sürümü gösterir. Sürüm numarası değişip `main`'e gönderilince de kendiliğinden çalışır. Özel depoda yayımlamaz;
+dosyalar çalışmanın sayfasındaki **Artifacts → bandmap** içinde kalır (14 gün).
 
 Bir kez, **Settings → Secrets and variables → Actions → New repository secret** ile ekleyin:
 

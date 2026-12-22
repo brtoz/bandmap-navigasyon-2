@@ -1,11 +1,19 @@
 name: APK ve RPK üret
 
-# Elle başlatılır: Actions → "APK ve RPK üret" → Run workflow.
+# Elle başlatılır (Actions → "APK ve RPK üret" → Run workflow) ve sürüm numarası ya da bu dosya
+# değişince kendiliğinden çalışır. Depo herkese açıksa sonucu Releases'ta yayımlar; README'deki
+# indirme bağlantıları son sürümü gösterir.
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - android-app/app.json
+      - band-app/src/manifest.json
+      - .github/workflows/build.yml
 
 permissions:
-  contents: read
+  contents: write # Release oluşturmak için
 
 concurrency:
   group: build
@@ -118,3 +126,20 @@ jobs:
           path: out/
           if-no-files-found: error
           retention-days: 14
+
+      # Özel depoda APK Geoapify anahtarını içerebilir; o yüzden yalnızca herkese açık depoda.
+      - name: Yayımla (Releases)
+        if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="$(node -p "require('./android-app/app.json').expo.version")"
+          TAG="v$VERSION"
+          mkdir release
+          cp out/*.apk release/bandmap.apk
+          cp out/*.rpk release/bandmap-bileklik.rpk
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "BandMap $VERSION" \
+              --notes "Telefon: bandmap.apk. Bileklik: bandmap-bileklik.rpk (AstroBox ile). İkisini birlikte kurun; adımlar README'de."
+          fi
+          gh release upload "$TAG" release/* --clobber
