@@ -118,6 +118,24 @@ EXPO_PUBLIC_GEOAPIFY_KEY=anahtarınız
 Anahtar APK'nın içine girer ve dosyayı alan herkes onu okuyabilir. Anahtarlı APK'yı herkese açık
 paylaşmayın; paylaşacaksanız anahtarsız derleyin.
 
+### APK'yı GitHub'da üretmek
+
+**Actions → "APK ve RPK üret" → Run workflow** iki uygulamayı da derler ve imzalar. Bitince çalışmanın
+sayfasındaki **Artifacts → bandmap** dosyasını indirin (zip, içinde APK ve RPK var; 14 gün saklanır).
+
+Bir kez, **Settings → Secrets and variables → Actions → New repository secret** ile ekleyin:
+
+| Ad | Değer |
+|---|---|
+| `SIGNING_KEY_BASE64` | `base64 -w0 poc/signing/bandmap-poc.p12` çıktısı |
+| `SIGNING_PASSWORD` | `poc/signing/keystore.properties` içindeki `storePassword` |
+| `GEOAPIFY_KEY` | İsteğe bağlı. Yalnızca depo özelse (private) kullanılır |
+
+Herkese açık bir depoda bu çıktıları GitHub'a giriş yapan herkes indirebilir. Geoapify anahtarı bu yüzden
+orada APK'ya konmaz: arama Photon ile yapılır, yalnızca kayıtlı hız sınırları gösterilir.
+
+### Elle derlemek
+
 Android derlemesi, imzalama ve Xiaomi SDK'sının indirilmesi için
 [android-app/README.md](android-app/README.md) dosyasına bakın. İmza anahtarı depoda yoktur;
 `poc/make-keys.sh` ile bir kez üretilir ve iki uygulama da onunla imzalanır.

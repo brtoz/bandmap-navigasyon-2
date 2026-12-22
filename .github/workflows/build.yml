@@ -1,0 +1,112 @@
+name: APK ve RPK üret
+
+# Elle başlatılır: Actions → "APK ve RPK üret" → Run workflow.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: İmza anahtarını hazırla
+        env:
+          SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          if [ -z "$SIGNING_KEY_BASE64" ] || [ -z "$SIGNING_PASSWORD" ]; then
+            echo "::error::SIGNING_KEY_BASE64 ve SIGNING_PASSWORD secret olarak eklenmeli (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+          umask 077
+          K="$RUNNER_TEMP/key.p12"
+          printf '%s' "$SIGNING_KEY_BASE64" | tr -d '[:space:]' | base64 -d > "$K"
+          # Bileklik uygulaması da aynı anahtarla imzalanır; yoksa Mi Fitness mesaj taşımaz.
+          mkdir -p band-app/sign/debug band-app/sign/release
+          openssl pkcs12 -in "$K" -nocerts -nodes -passin env:SIGNING_PASSWORD | openssl pkcs8 -topk8 -nocrypt -out band-app/sign/debug/private.pem
+          openssl pkcs12 -in "$K" -clcerts -nokeys -passin env:SIGNING_PASSWORD | openssl x509 -out band-app/sign/debug/certificate.pem
+          cp band-app/sign/debug/*.pem band-app/sign/release/
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            android-app/package-lock.json
+            band-app/package-lock.json
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Bileklik uygulaması (RPK)
+        working-directory: band-app
+        run: |
+          npm ci
+          npx aiot build
+          ls dist/*.rpk
+
+      - name: Telefon uygulaması, denetimler
+        working-directory: android-app
+        run: |
+          npm ci
+          npm test
+          npm run typecheck
+
+      # Herkese açık bir depoda çıktıları GitHub'a giriş yapan herkes indirebilir ve APK'ya
+      # gömülen anahtar okunabilir. Bu yüzden Geoapify anahtarı yalnızca özel depoda kullanılır.
+      - name: Geoapify anahtarı
+        env:
+          GEOAPIFY_KEY: ${{ secrets.GEOAPIFY_KEY }}
+          PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          if [ -z "$GEOAPIFY_KEY" ]; then
+            echo "::notice::GEOAPIFY_KEY yok: APK Photon ile arar, tahmini hız sınırı göstermez."
+          elif [ "$PRIVATE" != "true" ]; then
+            echo "::warning::Depo herkese açık olduğu için Geoapify anahtarı APK'ya konmadı."
+          else
+            printf 'EXPO_PUBLIC_GEOAPIFY_KEY=%s\n' "$GEOAPIFY_KEY" > android-app/.env.local
+          fi
+
+      - name: Telefon uygulaması (APK)
+        working-directory: android-app
+        run: |
+          modules/band-link/fetch-sdk.sh
+          npx expo prebuild --platform android --no-install --clean
+          cd android
+          ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=arm64-v8a
+
+      - name: İmzala
+        env:
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          VERSION="$(node -p "require('./android-app/app.json').expo.version")"
+          APK="out/bandmap-$VERSION.apk"
+          mkdir -p out
+          "$TOOLS/zipalign" -p -f 4 android-app/android/app/build/outputs/apk/release/app-release.apk "$APK"
+          "$TOOLS/apksigner" sign --ks "$RUNNER_TEMP/key.p12" --ks-type pkcs12 --ks-key-alias bandmap --ks-pass env:SIGNING_PASSWORD "$APK"
+          "$TOOLS/apksigner" verify --print-certs "$APK" | grep SHA-256
+          rm -f out/*.idsig
+          cp band-app/dist/*.rpk out/
+
+      - name: Anahtarı sil
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/key.p12" band-app/sign android-app/.env.local
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bandmap
+          path: out/
+          if-no-files-found: error
+          retention-days: 14
