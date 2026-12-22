@@ -17,7 +17,6 @@ Xiaomi, Mi Fitness ve AstroBox ile bağlantılı değildir.
 - Kurulum adımları için: [Kurulum](#kurulum-kullanıcı). İki dosyayı birlikte kurun.
 - Dosyaları yalnızca bu deponun Releases bölümünden indirin. Her sürümün altında dosyaların SHA-256 özeti ve imza
   sertifikasının parmak izi yazılıdır; başka yerlerden alınan kopyalara güvenmeyin.
-- Bu APK'da Geoapify anahtarı yoktur: arama Photon ile yapılır, hız sınırı yalnızca haritada kayıtlı yollarda görünür.
 
 ---
 
@@ -67,7 +66,7 @@ Telefon (uygulamanın tarayıcı sürümünden ekran görüntüleri):
 | Telefon → bileklik bağlantısı | Global Xiaomi Smart Band 11'de çalışıyor (Mi Fitness üzerinden, cihaz kimliğiyle) |
 | Bileklik uygulaması | Bileklikte çalışıyor: harita, Türkçe harfler ve gerçek GPS ile bir yolculuk görüldü. Son sürümdeki bina blokları, yön oku, navigasyon işaretçisi ve büyütülmüş yazılar önizlemede doğrulandı, bileklikte henüz görülmedi |
 | Arka planda navigasyon | Yok. Navigasyon yalnızca uygulama ekrandayken çalışıyor |
-| Arama ve rota | Photon araması telefonda çalıştı. Geoapify araması ve Valhalla rotası tarayıcı sürümünde canlı sunuculara karşı doğrulandı |
+| Arama ve rota | Photon araması telefonda çalıştı. Geoapify araması (aracı üzerinden) ve Valhalla rotası canlı sunuculara karşı doğrulandı |
 | Hız sınırı, yön oku, yakın harita (1.5.0) | Testlerle ve tarayıcı sürümünde canlı verilerle doğrulandı; telefonda ve bileklikte henüz denenmedi |
 | Arazi gölgesi | Tarayıcı sürümünde çalışıyor; telefonda henüz görülmedi |
 | Kamera uyarısı | Yok. Açık kaynaklarda güvenilir kamera verisi yok |
@@ -96,6 +95,7 @@ mesaj taşımaz.
 ```
 android-app/   Telefon uygulaması (React Native, Expo, TypeScript)
 band-app/      Bileklik uygulaması (Xiaomi Vela JS)
+proxy/         Geoapify aracısı (Cloudflare Worker); API anahtarı burada durur
 poc/           İlk fizibilite denemesi ve imza anahtarı betiği
 docs/          Mimari, yol haritası, fizibilite raporu
 ```
@@ -122,15 +122,13 @@ Bileklik ekranının tarayıcı önizlemesi:
 cd band-app && node tools/preview.mjs
 ```
 
-Geoapify anahtarı (isteğe bağlı; anahtarsız uygulama Photon ile arar ve yalnızca kayıtlı hız
-sınırlarını gösterir): derlemeden önce `android-app/.env.local` dosyasına yazın. Bu dosya git'e girmez.
+Geoapify anahtarı uygulamada ve depoda yoktur; istekler anahtarı tutan küçük bir aracıdan geçer
+([proxy/README.md](proxy/README.md)). Kendi aracınızı kullanmak için derlemeden önce `android-app/.env.local`
+dosyasına adresini yazın; `none` yazarsanız uygulama Geoapify'sız çalışır.
 
 ```
-EXPO_PUBLIC_GEOAPIFY_KEY=anahtarınız
+EXPO_PUBLIC_GEOAPIFY_PROXY=https://bandmap-proxy.adiniz.workers.dev
 ```
-
-Anahtar APK'nın içine girer ve dosyayı alan herkes onu okuyabilir. Anahtarlı APK'yı herkese açık
-paylaşmayın; paylaşacaksanız anahtarsız derleyin.
 
 ### APK'yı GitHub'da üretmek
 
@@ -145,10 +143,6 @@ Bir kez, **Settings → Secrets and variables → Actions → New repository sec
 |---|---|
 | `SIGNING_KEY_BASE64` | `base64 -w0 poc/signing/bandmap-poc.p12` çıktısı |
 | `SIGNING_PASSWORD` | `poc/signing/keystore.properties` içindeki `storePassword` |
-| `GEOAPIFY_KEY` | İsteğe bağlı. Yalnızca depo özelse (private) kullanılır |
-
-Herkese açık bir depoda bu çıktıları GitHub'a giriş yapan herkes indirebilir. Geoapify anahtarı bu yüzden
-orada APK'ya konmaz: arama Photon ile yapılır, yalnızca kayıtlı hız sınırları gösterilir.
 
 ### Elle derlemek
 
@@ -185,8 +179,8 @@ Geoapify dışında hiçbiri hesap ya da anahtar istemez; uygulamada **Ayarlar �
 | OpenFreeMap | Temel harita karoları; bilekliğe giden bina blokları | MIT |
 | Mapzen Terrain Tiles | Arazi gölgesi (AWS Open Data) | Kaynağa göre değişir; uygulamada listeli |
 | MapLibre | Telefonda harita çizimi | BSD 2-Clause · MIT |
-| Geoapify (anahtar varsa) | Yer arama, yazarken öneri, noktadan adres; sınırı kayıtlı olmayan yollar için tahmini hız sınırı | Ücretsiz plan: günde 3000 kredi, "Powered by Geoapify" ibaresi zorunlu |
-| Photon (komoot) | Aynı arama işi: anahtar yoksa ya da Geoapify yanıt vermezse | Apache 2.0 |
+| Geoapify ([aracı](proxy/README.md) üzerinden) | Yer arama, yazarken öneri, noktadan adres; sınırı kayıtlı olmayan yollar için tahmini hız sınırı | Ücretsiz plan: günde 3000 kredi, "Powered by Geoapify" ibaresi zorunlu |
+| Photon (komoot) | Aynı arama işi: Geoapify yanıt vermezse ya da günlük kredisi biterse | Apache 2.0 |
 | Valhalla (FOSSGIS sunucusu) | Rota, alternatifler, hız sınırları, kavşaklardaki yan yollar | MIT |
 | Nominatim, OSRM | Son yedek: Photon ya da Valhalla yanıt vermezse | GPL 3.0 · BSD 2-Clause |
 

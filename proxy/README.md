@@ -14,7 +14,8 @@ Telefon → aracı (anahtarı ekler) → Geoapify
 1. Düğmeye basın, Cloudflare hesabı açın ya da giriş yapın (ücretsiz plan yeterli) ve GitHub'ı bağlayın.
 2. `GEOAPIFY_KEY` alanına Geoapify anahtarınızı yazın ve **Deploy** deyin.
 3. Çıkan `https://….workers.dev` adresini tarayıcıda açın. `"key":"set"` görünüyorsa hazırdır.
-4. Uygulamayı bu adresle derleyin: `EXPO_PUBLIC_GEOAPIFY_PROXY=https://….workers.dev`. Adres gizli değildir.
+4. Uygulamayı bu adresle derleyin: `EXPO_PUBLIC_GEOAPIFY_PROXY=https://….workers.dev`. Adres gizli değildir. (Projenin
+   kendi aracısının adresi `android-app/src/config/index.ts` içinde hazırdır.)
 
 Cloudflare bu klasörün bir kopyasını GitHub hesabınızda ayrı bir depo olarak açar; anahtar oraya yazılmaz.
 

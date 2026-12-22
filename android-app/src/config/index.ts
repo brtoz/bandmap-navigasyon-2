@@ -60,18 +60,12 @@ export const PHOTON_URL = 'https://photon.komoot.io';
 export const NOMINATIM_URL = 'https://nominatim.openstreetmap.org';
 
 /**
- * Geoapify (search and estimated speed limits) needs a key. The published app asks through the
- * proxy in `proxy/`, which holds the key, so nothing secret is inside the APK. Without a proxy a
- * key can be built in with EXPO_PUBLIC_GEOAPIFY_KEY, for private builds only: anyone who has the
- * APK can read it. With neither, the app works on the open services alone.
+ * Geoapify: place search, and speed limits for roads without a posted one. It needs a key, which
+ * is held by the proxy in `proxy/` and never enters the app. This is the project's own proxy; set
+ * EXPO_PUBLIC_GEOAPIFY_PROXY to use another, or to `none` for the open services alone.
  */
-const GEOAPIFY_PROXY = process.env.EXPO_PUBLIC_GEOAPIFY_PROXY ?? '';
-const GEOAPIFY_KEY = process.env.EXPO_PUBLIC_GEOAPIFY_KEY ?? '';
-export const GEOAPIFY: { baseUrl: string; apiKey?: string } | null = GEOAPIFY_PROXY
-  ? { baseUrl: GEOAPIFY_PROXY.replace(/\/+$/, '') }
-  : GEOAPIFY_KEY
-    ? { baseUrl: 'https://api.geoapify.com', apiKey: GEOAPIFY_KEY }
-    : null;
+const GEOAPIFY_PROXY = process.env.EXPO_PUBLIC_GEOAPIFY_PROXY || 'https://bandmap-proxy.beratozfidan.workers.dev';
+export const GEOAPIFY: { baseUrl: string } | null = GEOAPIFY_PROXY === 'none' ? null : { baseUrl: GEOAPIFY_PROXY.replace(/\/+$/, '') };
 
 export const DEFAULT_NAVIGATION_SETTINGS: NavigationSettings = {
   mode: 'driving',

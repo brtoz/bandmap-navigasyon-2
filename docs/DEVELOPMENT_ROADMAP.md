@@ -21,7 +21,7 @@ Status on 2026-12-22.
 - Drive or walk a real route with the current version (a real GPS trip was made with an earlier one).
 - Navigation in the background (foreground service) is not implemented.
 - Speed limits: posted ones via Valhalla (1.4.0), estimates for the rest via Geoapify (1.5.0). Camera warnings have no open data source.
-- Search suggestions while typing: Photon (1.4.0, works on the phone), Geoapify with a key (1.5.0); own Photon instance before release.
+- Search suggestions while typing: Photon (1.4.0, works on the phone), Geoapify through a proxy (1.5.1); own Photon instance before release.
 - Replace the shared community routing server before release.
 - The phone app and band app share the package `com.bandmap.app` and one signing key, which is
   not in the repository. Keep the key (`poc/signing/`) backed up: a new key means reinstalling both.

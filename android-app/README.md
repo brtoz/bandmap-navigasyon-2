@@ -44,7 +44,7 @@ npm run web
 |---|---|
 | `src/app/` | Screens (Expo Router): home, search, pick on map, route preview, navigate, settings, credits |
 | `src/navigation-engine/` | Pure TypeScript: route snapping, step tracking, alerts, off-route detection, arrival, trip simulator, band update policy. No UI or network imports |
-| `src/services/` | Adapters behind interfaces: `RoutingProvider` (Valhalla, OSRM as fallback), `GeocodingProvider` (Geoapify with a key, then Photon, then Nominatim), `SpeedLimitEstimator` (Geoapify), `LocationProvider` (device, simulated), `BandConnectionManager` |
+| `src/services/` | Adapters behind interfaces: `RoutingProvider` (Valhalla, OSRM as fallback), `GeocodingProvider` (Geoapify, then Photon, then Nominatim), `SpeedLimitEstimator` (Geoapify), `LocationProvider` (device, simulated), `BandConnectionManager` |
 | `src/features/navigation/` | Trip session (engine + location + rerouting + band) and route planning |
 | `src/store/` | Zustand: saved settings and recent places; in-memory trip state |
 | `modules/band-link/` | Kotlin Expo module around Xiaomi's `xms-wearable` SDK (fetched by `fetch-sdk.sh`, not committed) |
@@ -66,12 +66,12 @@ npm run web
   availability promise, and a recommendation not to build the address into the app
   (today it is a build-time constant). The limit is shared with the OSRM fallback. When it cannot be reached the app
   falls back to OSRM on `routing.openstreetmap.de`, which has no speed limits.
-- **Geoapify (optional):** with `EXPO_PUBLIC_GEOAPIFY_KEY` in `android-app/.env.local` (ignored by
-  git) the app searches with Geoapify first and fills in speed limits. The key is compiled into the
-  APK and can be read from it, so do not publish an APK built with one. Free plan: 3000 credits a
-  day, "Powered by Geoapify" shown under results and in the credits. A search costs 1 credit, a
-  route's limits 1 credit per 100 points (at most 100 a route).
-- **Search without a key, or when Geoapify fails:** Photon on `photon.komoot.io`, with suggestions after a 500 ms pause in typing and at
+- **Geoapify:** search and estimated speed limits, asked through the proxy in `../proxy`, which holds
+  the API key; the app contains none. `EXPO_PUBLIC_GEOAPIFY_PROXY` in `android-app/.env.local` selects
+  another proxy, or `none` for the open services alone. Free plan: 3000 credits a day, "Powered by
+  Geoapify" shown under results and in the credits. A search costs 1 credit, a route's limits 1
+  credit per 100 points (at most 100 a route).
+- **Search when Geoapify fails or is switched off:** Photon on `photon.komoot.io`, with suggestions after a 500 ms pause in typing and at
   least 3 characters, a result cache and spaced requests. The server accepts `lang` only as
   `default`, `en`, `de` or `fr` and rejects unknown parameters with 400. When it fails the app
   falls back to public Nominatim for a minute; Nominatim forbids search-as-you-type, so

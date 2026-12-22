@@ -93,21 +93,6 @@ jobs:
           npm test
           npm run typecheck
 
-      # Herkese açık bir depoda çıktıları GitHub'a giriş yapan herkes indirebilir ve APK'ya
-      # gömülen anahtar okunabilir. Bu yüzden Geoapify anahtarı yalnızca özel depoda kullanılır.
-      - name: Geoapify anahtarı
-        env:
-          GEOAPIFY_KEY: ${{ secrets.GEOAPIFY_KEY }}
-          PRIVATE: ${{ steps.depo.outputs.private }}
-        run: |
-          if [ -z "$GEOAPIFY_KEY" ]; then
-            echo "::notice::GEOAPIFY_KEY yok: APK Photon ile arar, tahmini hız sınırı göstermez."
-          elif [ "$PRIVATE" != "true" ]; then
-            echo "::warning::Depo herkese açık olduğu için Geoapify anahtarı APK'ya konmadı."
-          else
-            printf 'EXPO_PUBLIC_GEOAPIFY_KEY=%s\n' "$GEOAPIFY_KEY" > android-app/.env.local
-          fi
-
       - name: Telefon uygulaması (APK)
         working-directory: android-app
         run: |
@@ -130,7 +115,7 @@ jobs:
 
       - name: Anahtarı sil
         if: always()
-        run: rm -rf "$RUNNER_TEMP/key.p12" "$RUNNER_TEMP/key.pass" band-app/sign android-app/.env.local
+        run: rm -rf "$RUNNER_TEMP/key.p12" "$RUNNER_TEMP/key.pass" band-app/sign
 
       - uses: actions/upload-artifact@v7
         with:
@@ -139,7 +124,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      # Özel depoda APK Geoapify anahtarını içerebilir; o yüzden yalnızca herkese açık depoda.
+      # Özel deponun sürümlerini başkası indiremez; dosyalar Artifacts içinde kalır.
       - name: Yayımla (Releases)
         if: ${{ steps.depo.outputs.private == 'false' && github.ref == 'refs/heads/main' }}
         env:

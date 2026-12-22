@@ -95,8 +95,8 @@ Used:
 | OpenFreeMap + OpenMapTiles schema | Phone base map; building outlines sent to the band | Vector tiles and fonts with BandMap's own style; z14 tiles for the band; no key |
 | Mapzen Terrain Tiles | Hillshade on the phone map | `raster-dem` source, terrarium encoding, AWS Open Data bucket, no key |
 | MapLibre | Map rendering on the phone | MapLibre Native (Android), MapLibre GL JS (browser build) |
-| Geoapify (only with a key) | Search, suggestions, reverse geocoding; estimated speed limits | `GET /v1/geocode/autocomplete`, `/v1/geocode/reverse`, `POST /v1/mapmatching` with the route's own shape |
-| Photon | The same search work without a key or when Geoapify fails | `GET /api/`, `GET /reverse` on `photon.komoot.io` |
+| Geoapify, through the Worker in `proxy/` that holds the key | Search, suggestions, reverse geocoding; estimated speed limits | `GET /v1/geocode/autocomplete`, `/v1/geocode/reverse`, `POST /v1/mapmatching` with the route's own shape |
+| Photon | The same search work when Geoapify fails | `GET /api/`, `GET /reverse` on `photon.komoot.io` |
 | Valhalla | Routes, alternatives, speed limits, side roads | `POST /route`, `POST /trace_attributes` (`edge_walk`) on the FOSSGIS server |
 | Nominatim, OSRM | Fallbacks | Used only after the primary service fails |
 
