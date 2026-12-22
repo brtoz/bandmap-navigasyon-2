@@ -1,0 +1,235 @@
+<template>
+  <!-- BandMap Phase 0 PoC, Band 10 / 11 (212 x 520 capsule, designWidth 212 = 1 design px per panel px).
+       Content stays inside y 56..456 and, at the round ends, inside the measured safe width
+       (miband-dev band11 profile). Swipe right or system back: exit. -->
+  <div class="root" @swipe="onSwipe">
+    <text class="link {{linkCls}}">{{linkText}}</text>
+    <image class="arrow" src="{{arrowSrc}}"></image>
+    <text class="dist">{{distText}}</text>
+    <text class="street">{{street}}</text>
+    <text class="meta">{{metaText}}</text>
+    <text class="dbg">{{dbgText}}</text>
+  </div>
+</template>
+
+<script>
+import app from '@system.app'
+import interconnect from '@system.interconnect'
+import vibrator from '@system.vibrator'
+import brightness from '@system.brightness'
+
+const ARROWS = {
+  straight: '/common/img/m_straight.png',
+  turn_left: '/common/img/m_left.png',
+  slight_left: '/common/img/m_left.png',
+  sharp_left: '/common/img/m_left.png',
+  turn_right: '/common/img/m_right.png',
+  slight_right: '/common/img/m_right.png',
+  sharp_right: '/common/img/m_right.png',
+  uturn: '/common/img/m_uturn.png',
+  arrive: '/common/img/m_arrive.png'
+}
+
+function formatDistance(m) {
+  if (typeof m !== 'number' || !(m >= 0)) return '--'
+  if (m < 1000) return Math.round(m) + ' m'
+  return (Math.round(m / 100) / 10) + ' km'
+}
+
+export default {
+  private: {
+    linkText: 'WAITING',
+    linkCls: 'wait',
+    arrowSrc: '/common/img/m_straight.png',
+    distText: '--',
+    street: 'Open BandMap PoC on the phone',
+    metaText: '',
+    dbgText: 'rx 0'
+  },
+
+  onInit() {
+    this.rx = 0
+    this.lastSeq = -1
+    this.conn = null
+  },
+
+  onReady() {
+    this.openLink()
+  },
+
+  onShow() {
+    try { brightness.setKeepScreenOn({ keepScreenOn: true }) } catch (e) {}
+  },
+
+  onHide() {
+    try { brightness.setKeepScreenOn({ keepScreenOn: false }) } catch (e) {}
+  },
+
+  onDestroy() {
+    try { brightness.setKeepScreenOn({ keepScreenOn: false }) } catch (e) {}
+    if (this.conn) {
+      this.conn.onmessage = null
+      this.conn.onopen = null
+      this.conn.onclose = null
+      this.conn.onerror = null
+    }
+  },
+
+  // system.interconnect: the connection is created by the system; we only attach callbacks.
+  openLink() {
+    let conn
+    try {
+      conn = interconnect.instance()
+    } catch (e) {
+      this.setLink('NO API', 'bad')
+      return
+    }
+    this.conn = conn
+    conn.onopen = () => {
+      this.setLink('PHONE OK', 'ok')
+      this.reply({ t: 'hello', v: 1 })
+    }
+    conn.onclose = (res) => {
+      this.setLink('CLOSED ' + (res && res.code !== undefined ? res.code : ''), 'bad')
+    }
+    conn.onerror = (res) => {
+      this.setLink('ERR ' + (res && res.code !== undefined ? res.code : ''), 'bad')
+    }
+    conn.onmessage = (res) => {
+      this.onPhoneMessage(res && res.data)
+    }
+    conn.getReadyState({
+      success: (res) => {
+        if (res && res.status === 1) {
+          this.setLink('PHONE OK', 'ok')
+          this.reply({ t: 'hello', v: 1 })
+        } else {
+          this.setLink('NO PHONE', 'bad')
+        }
+      },
+      fail: (data, code) => {
+        this.setLink('ERR ' + code, 'bad')
+      }
+    })
+  },
+
+  setLink(text, cls) {
+    this.linkText = text
+    this.linkCls = cls
+  },
+
+  // The phone sends UTF-8 JSON bytes; Xiaomi documents onmessage's data as a String.
+  // Accept an already-parsed object too, since that is unverified on the Band 11.
+  onPhoneMessage(data) {
+    let msg = data
+    if (typeof data === 'string') {
+      try { msg = JSON.parse(data) } catch (e) { msg = null }
+    }
+    this.rx += 1
+    if (!msg || typeof msg !== 'object') {
+      this.dbgText = 'rx ' + this.rx + ' bad'
+      return
+    }
+    this.setLink('PHONE OK', 'ok')
+    if (msg.t !== 'nav') {
+      this.dbgText = 'rx ' + this.rx + ' ' + msg.t
+      return
+    }
+    this.arrowSrc = ARROWS[msg.m] || ARROWS.straight
+    this.distText = formatDistance(msg.d)
+    this.street = msg.s ? String(msg.s) : ''
+    const meta = []
+    if (typeof msg.v === 'number') meta.push(msg.v + ' km/h')
+    if (msg.eta) meta.push(String(msg.eta))
+    this.metaText = meta.join('  ')
+    this.dbgText = 'rx ' + this.rx + ' #' + msg.seq
+    // One vibration per message that asks for it; a repeated seq never vibrates twice.
+    if (msg.vib && msg.seq !== this.lastSeq) {
+      try { vibrator.vibrate({ mode: msg.vib === 2 ? 'long' : 'short' }) } catch (e) {}
+    }
+    this.lastSeq = msg.seq
+    this.reply({ t: 'ack', seq: msg.seq })
+  },
+
+  reply(obj) {
+    if (!this.conn) return
+    try {
+      this.conn.send({ data: obj, fail: () => {} })
+    } catch (e) {}
+  },
+
+  // Every band app must offer its own exit: the system swipe is not guaranteed for one page.
+  onBackPress() {
+    this.exitApp()
+    return true
+  },
+
+  onSwipe(e) {
+    if (e && e.direction === 'right') this.exitApp()
+  },
+
+  exitApp() {
+    try { if (this.$app && typeof this.$app.exit === 'function') { this.$app.exit(); return } } catch (e) {}
+    try { app.terminate() } catch (e) {}
+  }
+}
+</script>
+
+<style>
+.root {
+  width: 212px;
+  height: 520px;
+  flex-direction: column;
+  align-items: center;
+  background-color: #000000;
+}
+.link {
+  margin-top: 56px;
+  height: 28px;
+  font-size: 18px;
+  text-align: center;
+}
+.wait { color: #ffd60a; }
+.ok { color: #3cff3c; }
+.bad { color: #ff5a5a; }
+.arrow {
+  margin-top: 10px;
+  width: 112px;
+  height: 112px;
+}
+.dist {
+  margin-top: 6px;
+  width: 200px;
+  height: 64px;
+  font-size: 44px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+}
+.street {
+  margin-top: 4px;
+  width: 196px;
+  height: 70px;
+  font-size: 24px;
+  color: #ffffff;
+  text-align: center;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+.meta {
+  margin-top: 8px;
+  width: 180px;
+  height: 30px;
+  font-size: 20px;
+  color: #9ad1ff;
+  text-align: center;
+}
+.dbg {
+  margin-top: 4px;
+  width: 140px;
+  height: 24px;
+  font-size: 16px;
+  color: #808080;
+  text-align: center;
+}
+</style>

@@ -1,0 +1,735 @@
+<template>
+  <!-- BandMap navigation, Band 10 / 11 (212 x 520 capsule, designWidth 212 = 1 design px per
+       panel px). Two full-screen views. Map: the route fills the screen, with the time, speed
+       and an instruction panel laid over it. Map text is large, as on watch navigation:
+       the time 23 px, the distance 40 px, the street 22 px. Text: time, a large arrow, distance, street,
+       speed, and the trip line. Texts are kept inside the capsule's width at their height.
+       Later elements are drawn over earlier ones; z-index is not used (the band ignores it).
+       Tap or swipe up/down: switch views. Swipe right or system back: exit. -->
+  <div class="root" @swipe="onSwipe" @click="toggleView">
+
+    <div class="map" if="{{mapMode}}">
+      <div class="bld" for="{{boxes}}" style="left: {{$item.x}}px; top: {{$item.y}}px; width: {{$item.w}}px; height: {{$item.h}}px;"></div>
+      <div class="dot stub" for="{{stubDots}}" style="left: {{$item.x}}px; top: {{$item.y}}px;"></div>
+      <div class="dot road" for="{{roadDots}}" style="left: {{$item.x}}px; top: {{$item.y}}px;"></div>
+      <div class="dot shaft" for="{{shaftDots}}" style="left: {{$item.x}}px; top: {{$item.y}}px;"></div>
+      <image class="head" src="{{headSrc}}" style="left: {{headX}}px; top: {{headY}}px;"></image>
+      <image class="me" src="/common/img/me.png"></image>
+      <text class="nomap" if="{{!hasMap}}">{{noMapText}}</text>
+
+      <div class="pill">
+        <text class="clock">{{clockText}}</text>
+      </div>
+      <div class="limit limitmap {{limitCls}}" if="{{limitText}}">
+        <text class="limitnum limitbig">{{limitText}}</text>
+      </div>
+      <div class="chip" if="{{speedText}}">
+        <text class="chipnum">{{speedText}}</text>
+        <text class="chipunit">{{unitText}}</text>
+      </div>
+
+      <div class="panel {{cardCls}}">
+        <div class="panelrow">
+          <image class="arrowsmall" src="{{arrowSrc}}"></image>
+          <text class="distsmall">{{distText}}</text>
+        </div>
+        <text class="streetsmall">{{street}}</text>
+        <text class="tripsmall">{{tripLine}}</text>
+      </div>
+    </div>
+
+    <div class="text" if="{{!mapMode}}">
+      <text class="clocktext">{{clockText}}</text>
+      <image class="arrow" src="{{arrowSrc}}"></image>
+      <text class="dist">{{distText}}</text>
+      <text class="street">{{street}}</text>
+      <div class="speedrow">
+        <div class="limit {{limitCls}}" if="{{limitText}}">
+          <text class="limitnum">{{limitText}}</text>
+        </div>
+        <text class="speed" if="{{speedText}}">{{speedText}}</text>
+        <text class="unit" if="{{speedText}}">{{unitText}}</text>
+      </div>
+      <text class="remain {{remainCls}}">{{remainText}}</text>
+      <text class="foot">{{footText}}</text>
+      <div class="bar">
+        <div class="barfill" style="width: {{barWidth}}px;"></div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+import app from '@system.app'
+import interconnect from '@system.interconnect'
+import vibrator from '@system.vibrator'
+import brightness from '@system.brightness'
+
+const VERSION = '1.5.0'
+
+const ARROWS = {
+  depart: '/common/img/m_straight.png',
+  straight: '/common/img/m_straight.png',
+  turn_left: '/common/img/m_left.png',
+  turn_right: '/common/img/m_right.png',
+  slight_left: '/common/img/m_slight_left.png',
+  slight_right: '/common/img/m_slight_right.png',
+  sharp_left: '/common/img/m_sharp_left.png',
+  sharp_right: '/common/img/m_sharp_right.png',
+  uturn: '/common/img/m_uturn.png',
+  roundabout: '/common/img/m_roundabout.png',
+  arrive: '/common/img/m_arrive.png'
+}
+
+const BAR_WIDTH = 110
+// The phone repeats its last message every 10 s. Two missed heartbeats mean the link is gone.
+const LINK_TIMEOUT_MS = 25000
+
+// Map card geometry; must match BAND_MAP in the phone app (src/navigation-engine/bandMap.ts).
+const MAP_W = 212
+const MAP_H = 360
+// Roads are rows of round dots placed closer together than their own size, so they read as
+// one smooth line. Rotated bars would need fewer elements, but on the Band 11 a rotation set
+// through a style binding is applied only when the element is created, not when it changes.
+const ROAD_DOT = 14
+const STUB_DOT = 9
+const DOT_STEP = 5
+const ROAD_STEP = 6
+const ROAD_SLOTS = 84
+const STUB_SLOTS = 48
+// The turn arrow: a white line over the road through the next turn, and an arrowhead image.
+const SHAFT_DOT = 8
+const SHAFT_STEP = 4
+const SHAFT_SLOTS = 24
+const HEAD = 40
+const CUT = 10
+const BOX_SLOTS = 26
+const OFF = -40
+
+// The few words the band shows by itself, in the language the phone asks for.
+const WORDS = {
+  en: { ready: 'Ready', hint: 'Start a route on the phone', lost: 'Phone not connected', min: 'min', nomap: 'No map yet', off: 'Off route', kmh: 'km/h', decimal: '.' },
+  tr: { ready: 'Hazır', hint: 'Telefonda rota başlatın', lost: 'Telefon bağlı değil', min: 'dk', nomap: 'Harita bekleniyor', off: 'Rota dışı', kmh: 'km/sa', decimal: ',' }
+}
+
+// Metric only. The decimal mark follows the language: "2,4 km" in Turkish, "2.4 km" in English.
+function formatDistance(m, decimal) {
+  if (typeof m !== 'number' || !(m >= 0)) return ''
+  if (m < 1000) return Math.round(m) + ' m'
+  return String(Math.round(m / 100) / 10).replace('.', decimal || '.') + ' km'
+}
+
+/**
+ * Places dots every `step` pixels along a line given as x0,y0,x1,y1,… and returns exactly
+ * `slots` dot positions (top-left corners). `pairs` reads the numbers as separate two-point
+ * lines (the side-road stubs) instead of one connected line. Unused slots are parked outside
+ * the map, so the list has the same length on every update and only positions change.
+ */
+function plot(flat, step, size, slots, pairs) {
+  const out = []
+  const half = size / 2
+  const add = (x, y) => {
+    if (out.length >= slots) return
+    if (x < -half || x > MAP_W + half || y < -half || y > MAP_H + half) return
+    out.push({ x: Math.round(x - half), y: Math.round(y - half) })
+  }
+  const stride = pairs ? 4 : 2
+  let carry = 0
+  for (let i = 0; i + 3 < flat.length; i += stride) {
+    const ax = flat[i], ay = flat[i + 1], bx = flat[i + 2], by = flat[i + 3]
+    const len = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay))
+    if (!(len > 0)) continue
+    // A stub starts one step away from the road it leaves; a connected line keeps its rhythm
+    // across corners.
+    let d = pairs ? step : carry
+    for (; d <= len; d += step) add(ax + ((bx - ax) * d) / len, ay + ((by - ay) * d) / len)
+    carry = pairs ? 0 : d - len
+  }
+  while (out.length < slots) out.push({ x: OFF, y: OFF })
+  return out
+}
+
+/**
+ * Rounds the corners of a line given as x0,y0,x1,y1,… (Chaikin's corner cutting): every corner
+ * is replaced by two points a quarter of the way along its two sides, but no farther than CUT
+ * pixels, twice over. The limit keeps the road and the turn arrow, whose sides differ in length,
+ * on the same curve at a corner. The ends are kept.
+ */
+function smooth(flat, passes) {
+  let pts = flat
+  for (let pass = 0; pass < passes && pts.length >= 6; pass++) {
+    const out = [pts[0], pts[1]]
+    for (let i = 0; i + 3 < pts.length; i += 2) {
+      const ax = pts[i], ay = pts[i + 1], bx = pts[i + 2], by = pts[i + 3]
+      const len = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay))
+      const q = len > CUT * 4 ? CUT / len : 0.25
+      out.push(ax + (bx - ax) * q, ay + (by - ay) * q, bx - (bx - ax) * q, by - (by - ay) * q)
+    }
+    out.push(pts[pts.length - 2], pts[pts.length - 1])
+    pts = out
+  }
+  return pts
+}
+
+/** Buildings: x,y,width,height boxes, padded to a fixed number of slots like the dots. */
+function boxes(flat, slots) {
+  const out = []
+  for (let i = 0; i + 3 < flat.length && out.length < slots; i += 4) {
+    out.push({ x: flat[i], y: flat[i + 1], w: flat[i + 2], h: flat[i + 3] })
+  }
+  while (out.length < slots) out.push({ x: OFF, y: OFF, w: 1, h: 1 })
+  return out
+}
+
+export default {
+  private: {
+    arrowSrc: '/common/logo.png',
+    cardCls: 'idle',
+    distText: '',
+    street: WORDS.tr.hint,
+    limitText: '',
+    // Red ring for a posted limit, grey for an estimated one.
+    limitCls: 'posted',
+    speedText: '',
+    remainText: WORDS.tr.ready,
+    remainCls: 'ok',
+    footText: 'v' + VERSION,
+    barWidth: 0,
+    // Which view the user chose on the band; the phone sends map data either way.
+    mapMode: true,
+    hasMap: false,
+    noMapText: WORDS.tr.nomap,
+    unitText: WORDS.tr.kmh,
+    roadDots: [],
+    stubDots: [],
+    shaftDots: [],
+    boxes: [],
+    headSrc: '/common/img/h_0.png',
+    headX: OFF,
+    headY: OFF,
+    clockText: '',
+    tripLine: ''
+  },
+
+  onInit() {
+    this.lastSeq = -1
+    this.lastRxAt = 0
+    this.navigating = false
+    this.linked = false
+    this.words = WORDS.tr
+    this.tripText = ''
+    this.etaText = ''
+    this.tick()
+    this.conn = null
+    this.watchdog = null
+  },
+
+  onReady() {
+    this.openLink()
+  },
+
+  onShow() {
+    try { brightness.setKeepScreenOn({ keepScreenOn: true }) } catch (e) {}
+    this.tick()
+    this.watchdog = setInterval(() => { this.tick(); this.checkLink() }, 5000)
+  },
+
+  onHide() {
+    try { brightness.setKeepScreenOn({ keepScreenOn: false }) } catch (e) {}
+    clearInterval(this.watchdog)
+  },
+
+  onDestroy() {
+    try { brightness.setKeepScreenOn({ keepScreenOn: false }) } catch (e) {}
+    clearInterval(this.watchdog)
+    if (this.conn) {
+      this.conn.onmessage = null
+      this.conn.onopen = null
+      this.conn.onclose = null
+      this.conn.onerror = null
+    }
+  },
+
+  // system.interconnect: the system creates the connection; the app only attaches callbacks.
+  openLink() {
+    let conn
+    try {
+      conn = interconnect.instance()
+    } catch (e) {
+      this.setLinked(false)
+      return
+    }
+    this.conn = conn
+    conn.onopen = () => {
+      this.setLinked(true)
+      this.reply({ t: 'hello', v: 3 })
+    }
+    conn.onclose = () => this.setLinked(false)
+    conn.onerror = () => this.setLinked(false)
+    conn.onmessage = (res) => this.onPhoneMessage(res && res.data)
+    conn.getReadyState({
+      success: (res) => {
+        this.setLinked(!!res && res.status === 1)
+        if (res && res.status === 1) this.reply({ t: 'hello', v: 3 })
+      },
+      fail: () => this.setLinked(false)
+    })
+  },
+
+  /** The line under the cards: trip time when all is well, a red notice when the phone is gone. */
+  setLinked(linked) {
+    this.linked = linked
+    this.showTripLine()
+  },
+
+  /** The time of day at the top of both views. */
+  tick() {
+    const d = new Date()
+    const h = d.getHours(), m = d.getMinutes()
+    const text = (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m
+    if (this.clockText !== text) this.clockText = text
+  },
+
+  showTripLine() {
+    let text, cls
+    if (!this.linked) {
+      text = this.words.lost
+      cls = 'bad'
+    } else if (this.navigating) {
+      text = this.tripText
+      cls = 'trip'
+    } else {
+      text = this.words.ready
+      cls = 'ok'
+    }
+    // Assign only on change: re-setting a bound value re-renders the page.
+    if (this.remainText !== text) this.remainText = text
+    if (this.remainCls !== cls) this.remainCls = cls
+    // The map view's panel has room for one short line: time left and arrival time.
+    const line = this.linked && this.navigating && this.etaText ? text + ' · ' + this.etaText : text
+    if (this.tripLine !== line) this.tripLine = line
+  },
+
+  checkLink() {
+    if (this.navigating && this.linked && Date.now() - this.lastRxAt > LINK_TIMEOUT_MS) this.setLinked(false)
+  },
+
+  // The phone sends UTF-8 JSON; Xiaomi documents onmessage's data as a String. An already
+  // parsed object is accepted too.
+  onPhoneMessage(data) {
+    let msg = data
+    if (typeof data === 'string') {
+      try { msg = JSON.parse(data) } catch (e) { msg = null }
+    }
+    if (!msg || typeof msg !== 'object') return
+    this.lastRxAt = Date.now()
+    this.linked = true
+    if (msg.l && WORDS[msg.l] && this.words !== WORDS[msg.l]) {
+      this.words = WORDS[msg.l]
+      this.noMapText = this.words.nomap
+      this.unitText = this.words.kmh
+    }
+    if (msg.t === 'stop') {
+      this.showIdle()
+      return
+    }
+    if (msg.t !== 'nav') return
+    this.navigating = true
+    const cls = msg.o ? 'warn' : 'go'
+    if (this.cardCls !== cls) this.cardCls = cls
+    const arrow = ARROWS[msg.m] || ARROWS.straight
+    if (this.arrowSrc !== arrow) this.arrowSrc = arrow
+    // On arrival there is no distance left to show.
+    this.distText = msg.m === 'arrive' && !msg.d ? '' : formatDistance(msg.d, this.words.decimal)
+    this.street = msg.o ? this.words.off : (msg.s ? String(msg.s) : '')
+    // `lim` is a posted limit, `el` an estimated one.
+    const limit = typeof msg.lim === 'number' ? msg.lim : msg.el
+    this.limitText = typeof limit === 'number' ? String(limit) : ''
+    const ring = typeof msg.lim === 'number' ? 'posted' : 'guess'
+    if (this.limitCls !== ring) this.limitCls = ring
+    this.speedText = typeof msg.v === 'number' ? String(msg.v) : ''
+
+    const map = msg.map && msg.map.r && msg.map.r.length >= 4 ? msg.map : null
+    if (map) {
+      this.roadDots = plot(smooth(map.r, 2), ROAD_STEP, ROAD_DOT, ROAD_SLOTS, false)
+      this.stubDots = plot(map.s || [], DOT_STEP, STUB_DOT, STUB_SLOTS, true)
+      const w = map.w && map.w.length >= 6 ? map.w : null
+      this.shaftDots = plot(smooth(w || [], 2), SHAFT_STEP, SHAFT_DOT, SHAFT_SLOTS, false)
+      if (w) {
+        const src = '/common/img/h_' + (map.a || 0) + '.png'
+        if (this.headSrc !== src) this.headSrc = src
+        this.headX = w[w.length - 2] - HEAD / 2
+        this.headY = w[w.length - 1] - HEAD / 2
+      } else {
+        this.headX = OFF
+        this.headY = OFF
+      }
+      this.boxes = boxes(map.b || [], BOX_SLOTS)
+    }
+    if (map && !this.hasMap) this.hasMap = true
+    if (!map && this.hasMap) this.clearMap()
+
+    this.tripText = typeof msg.dur === 'number' ? msg.dur + ' ' + this.words.min : ''
+    this.etaText = msg.eta ? String(msg.eta) : ''
+    const foot = []
+    if (typeof msg.rem === 'number') foot.push(formatDistance(msg.rem, this.words.decimal))
+    if (msg.eta) foot.push(String(msg.eta))
+    this.footText = foot.join(' · ')
+    const p = typeof msg.p === 'number' ? Math.max(0, Math.min(100, msg.p)) : 0
+    this.barWidth = Math.round((BAR_WIDTH * p) / 100)
+    this.showTripLine()
+
+    // One vibration per message that asks for it; a repeated seq never vibrates twice.
+    if (msg.vib && msg.seq !== this.lastSeq) {
+      try { vibrator.vibrate({ mode: msg.vib === 2 ? 'long' : 'short' }) } catch (e) {}
+    }
+    this.lastSeq = msg.seq
+    this.reply({ t: 'ack', seq: msg.seq })
+  },
+
+  showIdle() {
+    this.navigating = false
+    this.cardCls = 'idle'
+    this.arrowSrc = '/common/logo.png'
+    this.distText = ''
+    this.street = this.words.hint
+    this.limitText = ''
+    this.speedText = ''
+    this.footText = 'v' + VERSION
+    this.barWidth = 0
+    this.clearMap()
+    this.showTripLine()
+  },
+
+  /** Takes the last picture off the map; all slots stay, parked outside it. */
+  clearMap() {
+    this.hasMap = false
+    this.roadDots = plot([], ROAD_STEP, ROAD_DOT, ROAD_SLOTS, false)
+    this.stubDots = plot([], DOT_STEP, STUB_DOT, STUB_SLOTS, true)
+    this.shaftDots = plot([], SHAFT_STEP, SHAFT_DOT, SHAFT_SLOTS, false)
+    this.boxes = boxes([], BOX_SLOTS)
+    this.headX = OFF
+    this.headY = OFF
+  },
+
+  // The choice of view lives on the band: Mi Fitness does not pass band messages back to the
+  // phone on every model, so the phone cannot be told.
+  toggleView() {
+    this.mapMode = !this.mapMode
+  },
+
+  reply(obj) {
+    if (!this.conn) return
+    try {
+      this.conn.send({ data: obj, fail: () => {} })
+    } catch (e) {}
+  },
+
+  // Every band app must offer its own exit: the system swipe is not guaranteed for one page.
+  onBackPress() {
+    this.exitApp()
+    return true
+  },
+
+  onSwipe(e) {
+    if (!e) return
+    // Horizontal swipes are left to leaving the app: which of them the system treats as "back"
+    // differs between bands, and an app that cannot be left has to be uninstalled.
+    if (e.direction === 'right') this.exitApp()
+    else if (e.direction === 'up' || e.direction === 'down') this.toggleView()
+  },
+
+  exitApp() {
+    try { if (this.$app && typeof this.$app.exit === 'function') { this.$app.exit(); return } } catch (e) {}
+    try { app.terminate() } catch (e) {}
+  }
+}
+</script>
+
+<style>
+.root {
+  width: 212px;
+  height: 520px;
+  background-color: #000000;
+}
+
+/* ---- Map view: everything is placed by position inside the full screen ---- */
+.map {
+  width: 212px;
+  height: 520px;
+  background-color: #161c23;
+}
+.dot {
+  position: absolute;
+}
+.road {
+  width: 14px;
+  height: 14px;
+  border-radius: 7px;
+  background-color: #4f9dff;
+}
+.stub {
+  width: 9px;
+  height: 9px;
+  border-radius: 5px;
+  background-color: #5d6c80;
+}
+.shaft {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background-color: #ffffff;
+}
+.head {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+}
+/* Buildings: plain blocks a shade lighter than the ground, under the roads. */
+.bld {
+  position: absolute;
+  border-radius: 2px;
+  background-color: #2d3743;
+}
+.me {
+  position: absolute;
+  left: 78px;
+  top: 270px;
+  width: 56px;
+  height: 56px;
+}
+.nomap {
+  position: absolute;
+  left: 0px;
+  top: 170px;
+  width: 212px;
+  height: 32px;
+  font-size: 20px;
+  color: #cfd6de;
+  text-align: center;
+}
+.pill {
+  position: absolute;
+  left: 53px;
+  top: 20px;
+  width: 106px;
+  height: 36px;
+  border-radius: 18px;
+  background-color: #0e1318;
+  align-items: center;
+  justify-content: center;
+}
+.clock {
+  width: 100px;
+  height: 32px;
+  font-size: 23px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+}
+.chip {
+  position: absolute;
+  left: 8px;
+  top: 288px;
+  width: 64px;
+  height: 64px;
+  border-radius: 32px;
+  border-width: 3px;
+  border-color: #3b4757;
+  background-color: #0e1318;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.chipnum {
+  width: 56px;
+  height: 32px;
+  font-size: 26px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+}
+.chipunit {
+  width: 56px;
+  height: 17px;
+  font-size: 12px;
+  color: #cfd6de;
+  text-align: center;
+}
+/* The instruction panel covers the bottom of the map; the screen's round end shapes it. */
+.panel {
+  position: absolute;
+  left: 0px;
+  top: 360px;
+  width: 212px;
+  height: 160px;
+  flex-direction: column;
+  align-items: center;
+}
+.go { background-color: #0b8043; }
+.idle { background-color: #2a3038; }
+.warn { background-color: #a15c00; }
+.panelrow {
+  margin-top: 4px;
+  width: 208px;
+  height: 56px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+.arrowsmall {
+  width: 52px;
+  height: 52px;
+  margin-right: 6px;
+}
+.distsmall {
+  height: 54px;
+  font-size: 40px;
+  font-weight: bold;
+  color: #ffffff;
+}
+.streetsmall {
+  width: 196px;
+  height: 32px;
+  font-size: 22px;
+  color: #ffffff;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+.tripsmall {
+  width: 168px;
+  height: 26px;
+  font-size: 18px;
+  font-weight: bold;
+  color: #d7f5e3;
+  text-align: center;
+}
+
+/* ---- Text view ---- */
+.text {
+  width: 212px;
+  height: 520px;
+  flex-direction: column;
+  align-items: center;
+  background-color: #000000;
+}
+.clocktext {
+  margin-top: 26px;
+  width: 130px;
+  height: 32px;
+  font-size: 23px;
+  font-weight: bold;
+  color: #cfd6de;
+  text-align: center;
+}
+.arrow {
+  margin-top: 4px;
+  width: 118px;
+  height: 118px;
+}
+.dist {
+  width: 210px;
+  height: 68px;
+  font-size: 52px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+}
+.street {
+  width: 204px;
+  height: 64px;
+  font-size: 24px;
+  color: #ffffff;
+  text-align: center;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+.speedrow {
+  margin-top: 2px;
+  width: 204px;
+  height: 56px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+.limit {
+  width: 48px;
+  height: 48px;
+  margin-right: 12px;
+  border-radius: 24px;
+  border-width: 5px;
+  background-color: #ffffff;
+  align-items: center;
+  justify-content: center;
+}
+.limitnum {
+  width: 36px;
+  height: 28px;
+  font-size: 19px;
+  font-weight: bold;
+  color: #000000;
+  text-align: center;
+}
+.speed {
+  height: 46px;
+  font-size: 34px;
+  font-weight: bold;
+  color: #ffffff;
+}
+.unit {
+  height: 26px;
+  margin-left: 4px;
+  margin-top: 10px;
+  font-size: 16px;
+  color: #cfd6de;
+}
+.remain {
+  width: 196px;
+  height: 34px;
+  font-size: 25px;
+  font-weight: bold;
+  text-align: center;
+}
+.trip { color: #34d27b; }
+.ok { color: #9aa3af; }
+.bad { color: #ff5a5a; }
+.foot {
+  width: 180px;
+  height: 26px;
+  font-size: 18px;
+  color: #cfd6de;
+  text-align: center;
+}
+.bar {
+  margin-top: 8px;
+  width: 110px;
+  height: 4px;
+  border-radius: 2px;
+  background-color: #303030;
+}
+.barfill {
+  height: 4px;
+  border-radius: 2px;
+  background-color: #34d27b;
+}
+
+/* ---- Variants of .limit; last, so that they win over it ---- */
+.limitmap {
+  position: absolute;
+  left: 144px;
+  top: 290px;
+  width: 60px;
+  height: 60px;
+  border-radius: 30px;
+  border-width: 6px;
+  margin-right: 0px;
+}
+.limitbig {
+  width: 48px;
+  height: 34px;
+  font-size: 25px;
+}
+.posted { border-color: #e53935; }
+.guess { border-color: #8a93a3; }
+</style>

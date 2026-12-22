@@ -1,0 +1,6 @@
+node_modules/
+build/
+dist/
+# Signing keys are made by ../make-keys.sh and must never be committed
+sign/
+preview.html

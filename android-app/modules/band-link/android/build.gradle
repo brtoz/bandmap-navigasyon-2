@@ -1,0 +1,33 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.bandmap'
+version = '0.1.0'
+
+android {
+  namespace "com.bandmap.bandlink"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+}
+
+// Xiaomi's xms-wearable SDK. A library module cannot depend on a local .aar, so
+// ../fetch-sdk.sh extracts the SDK's classes.jar; its manifest entries are in AndroidManifest.xml
+// and its keep rules in consumer-rules.pro.
+def sdkJar = file('libs/xms-wearable-1.4.jar')
+if (!sdkJar.exists()) {
+  throw new GradleException("Xiaomi SDK missing: run modules/band-link/fetch-sdk.sh (expected ${sdkJar})")
+}
+
+android {
+  defaultConfig {
+    consumerProguardFiles 'consumer-rules.pro'
+  }
+}
+
+dependencies {
+  implementation files(sdkJar)
+}
