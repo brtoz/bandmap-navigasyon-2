@@ -17,19 +17,27 @@ function toFix(l: Location.LocationObject): LocationData {
   };
 }
 
+function toPermission(result: Location.LocationPermissionResponse): LocationPermission {
+  // Android counts approximate location as granted. Its fixes can be kilometres off.
+  if (result.granted) return result.android?.accuracy === 'coarse' ? 'coarse' : 'granted';
+  return result.canAskAgain ? 'denied' : 'blocked';
+}
+
 /** The phone's fused location provider, through expo-location. Foreground only for now. */
 export class DeviceLocationProvider implements LocationProvider {
-  async requestPermission(): Promise<LocationPermission> {
-    const result = await Location.requestForegroundPermissionsAsync();
-    if (result.granted) return 'granted';
-    return result.canAskAgain ? 'denied' : 'blocked';
+  async checkPermission(): Promise<LocationPermission> {
+    return toPermission(await Location.getForegroundPermissionsAsync());
   }
 
-  async getCurrent(): Promise<LocationData | null> {
+  async requestPermission(): Promise<LocationPermission> {
+    return toPermission(await Location.requestForegroundPermissionsAsync());
+  }
+
+  async getCurrent(mayPrompt: boolean): Promise<LocationData | null> {
     try {
       const last = await Location.getLastKnownPositionAsync({ maxAge: 60_000 });
       if (last) return toFix(last);
-      return toFix(await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+      return toFix(await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced, mayShowUserSettingsDialog: mayPrompt }));
     } catch {
       return null;
     }

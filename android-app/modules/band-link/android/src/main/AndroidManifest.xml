@@ -1,4 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- For installing the band app over Bluetooth on an already paired band. No scan or location
+         permission: the band is taken from the phone's list of paired devices. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+
     <!-- Mi Fitness hosts the service the SDK binds to; Android 11+ hides it without this. -->
     <queries>
         <package android:name="com.mi.health" />

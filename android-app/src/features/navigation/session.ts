@@ -1,6 +1,6 @@
 import { SIMULATION_SPEED } from '@/config';
 import { language } from '@/i18n';
-import { BandUpdatePolicy, NavigationEngine, type NavigationEvent } from '@/navigation-engine';
+import { BandUpdatePolicy, COARSE_ACCURACY_M, NavigationEngine, type NavigationEvent } from '@/navigation-engine';
 import { band, buildings, deviceLocation, routing, speedLimitEstimates } from '@/services';
 import type { LocationProvider, LocationSubscription } from '@/services/location/LocationProvider';
 import { SimulatedLocationProvider } from '@/services/location/simulatedLocation';
@@ -13,6 +13,8 @@ const BAND_HEARTBEAT_MS = 10_000;
 const BAND_RECONNECT_MS = 15_000;
 /** A send that has not finished after this long no longer holds back the next one. */
 const BAND_SEND_TIMEOUT_MS = 3000;
+/** Without a fix for this long, a timer keeps the band informed instead. */
+const BAND_TICK_MS = 3000;
 
 /**
  * Runs one trip: feeds location fixes to the engine, publishes the state to the store, asks
@@ -27,12 +29,20 @@ class NavigationSession {
   private detailsAbort: AbortController | null = null;
   private lastRerouteAt = 0;
   private running = false;
+  /** Counts starts and stops, so that what belongs to an earlier trip can be told apart. */
+  private tripId = 0;
+  /** The route's details were given up for a reroute and have to be fetched again to keep it. */
+  private detailsMissing = false;
+  private bandTimer: ReturnType<typeof setInterval> | null = null;
+  private lastFixAt = 0;
   private lastBandAttemptAt = 0;
   private bandBusySince: number | null = null;
   private heldEvents: NavigationEvent[] = [];
 
+  /** Rejects when the location watch is refused; nothing of the trip is left running then. */
   async start(route: NavigationRoute, simulate: boolean): Promise<void> {
     this.stop();
+    const trip = ++this.tripId;
     const settings = useSettings.getState().navigation;
     this.running = true;
     this.bandBusySince = null;
@@ -55,24 +65,45 @@ class NavigationSession {
     const provider: LocationProvider = simulate
       ? new SimulatedLocationProvider(route, SIMULATION_SPEED[route.mode], 4)
       : deviceLocation;
-    const subscription = await provider.watch(
-      (fix) => this.onFix(fix),
-      () => {
-        // A provider error is not fatal: the last state stays on screen until fixes resume.
-      },
-    );
-    if (this.running) this.subscription = subscription;
-    else subscription.remove();
+    let subscription: LocationSubscription;
+    try {
+      subscription = await provider.watch(
+        (fix) => {
+          if (trip === this.tripId) this.onFix(fix);
+        },
+        () => {
+          // A provider error is not fatal: the last state stays on screen until fixes resume.
+        },
+      );
+    } catch (e) {
+      if (trip === this.tripId) this.stop();
+      throw e;
+    }
+    // A second start or a stop came in between: this watch belongs to nobody.
+    if (trip !== this.tripId) return subscription.remove();
+    // On a very short trip the first fix may already have been the arrival.
+    if (this.engine.getState().status === 'arrived') subscription.remove();
+    else this.subscription = subscription;
+    // The band takes silence for a lost link, and what failed to arrive has to be sent again, also
+    // when no fix comes: in a tunnel or after arrival. Between fixes the timer stays out of the way.
+    this.lastFixAt = Date.now();
+    this.bandTimer = setInterval(() => {
+      if (Date.now() - this.lastFixAt >= BAND_TICK_MS) this.notifyBand([]);
+    }, BAND_TICK_MS);
   }
 
   stop(): void {
     this.running = false;
+    this.tripId += 1;
+    if (this.bandTimer !== null) clearInterval(this.bandTimer);
+    this.bandTimer = null;
     this.subscription?.remove();
     this.subscription = null;
     this.rerouteAbort?.abort();
     this.rerouteAbort = null;
     this.detailsAbort?.abort();
     this.detailsAbort = null;
+    this.detailsMissing = false;
     if (this.policy && band.getConnection().status === 'connected') void band.sendNavigation({ t: 'stop' });
     this.engine.stop();
     this.policy = null;
@@ -80,18 +111,23 @@ class NavigationSession {
     store.setActiveRoute(null);
     store.setNav(null);
     store.setRerouting(false);
+    store.setRerouteFailed(false);
   }
 
   private onFix(fix: LocationData): void {
     if (!this.running) return;
+    this.lastFixAt = Date.now();
     const { state, events } = this.engine.update(fix);
     const store = useNavigation.getState();
     store.setLocation(fix);
     store.setNav(state);
     this.notifyBand(events);
-    if (state.status === 'off_route' && useSettings.getState().navigation.autoReroute) {
+    // A position good only to a few hundred metres would give a route from the wrong road.
+    const coarse = (fix.accuracy ?? 0) > COARSE_ACCURACY_M;
+    if (state.status === 'off_route' && !coarse && useSettings.getState().navigation.autoReroute) {
       void this.reroute(fix);
     }
+    if (state.status !== 'off_route') this.cancelReroute();
     if (state.status === 'arrived') {
       this.subscription?.remove();
       this.subscription = null;
@@ -103,7 +139,8 @@ class NavigationSession {
     if (!this.policy) return;
     const status = band.getConnection().status;
     if (status !== 'connected') {
-      this.heldEvents = [];
+      this.heldEvents = this.stillTrue([...this.heldEvents, ...events]);
+      this.policy.reset();
       this.reconnectBand(status);
       return;
     }
@@ -119,15 +156,32 @@ class NavigationSession {
       now,
       this.engine.getRoute(),
     );
+    const sent = this.heldEvents;
     this.heldEvents = [];
     if (!message) return;
     this.bandBusySince = now;
-    void band.sendNavigation(message).finally(() => {
-      if (this.bandBusySince !== now) return;
-      this.bandBusySince = null;
-      // After arrival no further fix comes that would carry what was held back.
-      if (this.running && this.heldEvents.length > 0) this.notifyBand([]);
+    const trip = this.tripId;
+    void band.sendNavigation(message).then((ok) => {
+      if (trip !== this.tripId) return;
+      const current = this.bandBusySince === now;
+      if (current) this.bandBusySince = null;
+      if (!ok) {
+        // The next fix or the timer sends it again. Not at once, which would only fail again.
+        this.heldEvents = this.stillTrue([...sent, ...this.heldEvents]);
+        this.policy?.reset();
+      } else if (current && this.heldEvents.length > 0) {
+        this.notifyBand([]);
+      }
     });
+  }
+
+  /**
+   * The events still worth a vibration when a message goes out late: a missed turn alert is about
+   * a place already passed, but the traveller is still off the route or still at the destination.
+   */
+  private stillTrue(events: NavigationEvent[]): NavigationEvent[] {
+    const { status } = this.engine.getState();
+    return events.filter((e) => (e.type === 'off_route' || e.type === 'arrived') && e.type === status);
   }
 
   /** While a trip runs, a lost link is retried every 15 s when the user allows it. */
@@ -137,7 +191,6 @@ class NavigationSession {
     const now = Date.now();
     if (now - this.lastBandAttemptAt < BAND_RECONNECT_MS) return;
     this.lastBandAttemptAt = now;
-    this.policy?.reset();
     void band.connect();
   }
 
@@ -147,7 +200,7 @@ class NavigationSession {
    */
   private loadDetails(route: NavigationRoute): void {
     this.detailsAbort?.abort();
-    this.detailsAbort = null;
+    this.detailsMissing = false;
     const abort = new AbortController();
     this.detailsAbort = abort;
     const add = (details: Parameters<NavigationEngine['addRouteDetails']>[1]) => {
@@ -167,6 +220,23 @@ class NavigationSession {
     });
   }
 
+  /**
+   * Back on the route or arrived: a route still being fetched is no longer wanted. Applied late, it
+   * would undo the arrival or replace a good route with one from a place long left.
+   */
+  private cancelReroute(): void {
+    const store = useNavigation.getState();
+    if (this.rerouteAbort) {
+      this.rerouteAbort.abort();
+      this.rerouteAbort = null;
+      store.setRerouting(false);
+    }
+    if (store.rerouteFailed) store.setRerouteFailed(false);
+    const { status } = this.engine.getState();
+    const route = this.engine.getRoute();
+    if (this.detailsMissing && route && status === 'navigating') this.loadDetails(route);
+  }
+
   private async reroute(fix: LocationData): Promise<void> {
     const current = this.engine.getRoute();
     const now = Date.now();
@@ -177,7 +247,7 @@ class NavigationSession {
     const store = useNavigation.getState();
     store.setRerouting(true);
     // Details of the route being left are worthless now and would hold up the queue.
-    const detailsCancelled = this.detailsAbort !== null;
+    if (this.detailsAbort) this.detailsMissing = true;
     this.detailsAbort?.abort();
     this.detailsAbort = null;
     try {
@@ -188,19 +258,24 @@ class NavigationSession {
         heading: fix.heading,
         signal: abort.signal,
       });
-      if (!this.running || abort.signal.aborted) return;
+      if (abort.signal.aborted) return;
+      if (!route) throw new Error('No route');
       const settings = useSettings.getState().navigation;
-      this.engine.setRoute(route, { alertDistances: settings.alertDistances[route.mode] });
+      this.engine.setRoute(route, { alertDistances: settings.alertDistances[route.mode] }, fix.timestamp);
       this.policy?.reset();
+      store.setRerouteFailed(false);
       store.setActiveRoute(route);
       store.setNav(this.engine.getState());
       this.loadDetails(route);
     } catch {
       // Stay on the old route; the next off-route fix after the retry delay tries again.
-      if (this.running && !abort.signal.aborted && detailsCancelled) this.loadDetails(current);
+      if (!abort.signal.aborted) store.setRerouteFailed(true);
     } finally {
-      if (this.rerouteAbort === abort) this.rerouteAbort = null;
-      if (this.running) useNavigation.getState().setRerouting(false);
+      // After an abort the flag belongs to whatever came next, perhaps another trip.
+      if (this.rerouteAbort === abort) {
+        this.rerouteAbort = null;
+        store.setRerouting(false);
+      }
     }
   }
 }

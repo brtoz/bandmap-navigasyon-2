@@ -62,7 +62,7 @@ export default function SettingsScreen() {
       <Text style={styles.section}>{t('settingsNavigation')}</Text>
       <Card>
         <SwitchRow label={t('autoReroute')} value={navigation.autoReroute} onChange={(v) => updateNavigation({ autoReroute: v })} />
-        <SwitchRow label={t('keepScreenOn')} value={navigation.keepScreenOn} onChange={(v) => updateNavigation({ keepScreenOn: v })} />
+        <SwitchRow label={t('keepScreenOn')} hint={t('keepScreenOnHint')} value={navigation.keepScreenOn} onChange={(v) => updateNavigation({ keepScreenOn: v })} />
       </Card>
 
       <Text style={styles.section}>{t('settingsMap')}</Text>

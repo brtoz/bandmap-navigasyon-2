@@ -1,10 +1,10 @@
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useIsFocused } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Card, Icon, IconButton, ModeSelector, PrimaryButton } from '@/components/ui';
-import { useDeviceLocation } from '@/hooks/useDeviceLocation';
+import { LOCATION_ACTION, LOCATION_MESSAGE, useDeviceLocation } from '@/hooks/useDeviceLocation';
 import { BAND_LABEL, useBandConnection } from '@/hooks/useBandConnection';
 import { t } from '@/i18n';
 import { geocoding } from '@/services';
@@ -13,38 +13,37 @@ import { useSettings } from '@/store/settingsStore';
 import { colors, radius, spacing } from '@/theme';
 import type { Place } from '@/types';
 
-const LOCATION_MESSAGE = {
-  locating: 'locating',
-  denied: 'locationDenied',
-  blocked: 'locationBlocked',
-  unavailable: 'locationUnavailable',
-} as const;
-
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const { location, status, refresh } = useDeviceLocation();
+  const { location, status, resolve } = useDeviceLocation();
   const mode = useSettings((s) => s.navigation.mode);
   const setMode = useSettings((s) => s.setMode);
   const recent = useSettings((s) => s.recent);
   const connection = useBandConnection();
 
-  // The address of where the user is, looked up once per position (rounded to about 100 m).
+  // The address of where the user is, looked up once per position (rounded to about 100 m), and only
+  // while this screen shows it: it stays mounted during a trip, where every 100 m would cost a request.
   const [address, setAddress] = useState<string | null>(null);
+  const lookedUp = useRef<string | null>(null);
+  const focused = useIsFocused();
+  const travelling = useNavigation((s) => s.activeRoute !== null);
   const spot = location ? `${location.lat.toFixed(3)},${location.lng.toFixed(3)}` : null;
   useEffect(() => {
     const here = useNavigation.getState().location;
-    if (!spot || !here) return;
+    if (!focused || travelling || !spot || !here || lookedUp.current === spot) return;
     let current = true;
     geocoding
       .reverse({ lat: here.lat, lng: here.lng })
       .then((place) => {
-        if (current && place) setAddress([place.name, place.detail.split(', ').slice(0, 2).join(', ')].filter(Boolean).join(', '));
+        if (!current) return;
+        lookedUp.current = spot;
+        if (place) setAddress([place.name, place.detail.split(', ').slice(0, 2).join(', ')].filter(Boolean).join(', '));
       })
       .catch(() => {});
     return () => {
       current = false;
     };
-  }, [spot]);
+  }, [spot, focused, travelling]);
 
   const open = (place: Place) => {
     useNavigation.getState().setDestination(place);
@@ -86,13 +85,13 @@ export default function HomeScreen() {
           <Text style={styles.cardDetail} numberOfLines={2}>
             {status === 'ready' && location
               ? (address ?? t('locationHere'))
-              : t(LOCATION_MESSAGE[status as keyof typeof LOCATION_MESSAGE])}
+              : t(LOCATION_MESSAGE[status === 'ready' ? 'locating' : status])}
           </Text>
         </View>
       </Card>
-      {status === 'denied' || status === 'unavailable' ? (
-        <PrimaryButton label={status === 'denied' ? t('allowLocation') : t('retry')} onPress={() => void refresh()} />
-      ) : null}
+      {status === 'ready' || status === 'locating' ? null : (
+        <PrimaryButton label={t(LOCATION_ACTION[status])} onPress={() => void resolve()} />
+      )}
 
       <View style={{ gap: spacing.sm }}>
         <Text style={styles.section}>{t('recent')}</Text>

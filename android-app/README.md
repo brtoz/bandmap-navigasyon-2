@@ -1,8 +1,9 @@
 # BandMap Android app
 
 React Native (Expo development build) app: search a place, preview routes, navigate turn by turn.
-The band link (`modules/band-link`, Xiaomi's SDK through Mi Fitness) is built in but has not yet
-run against a real band; see `../band-app/README.md`.
+The band link (`modules/band-link`, Xiaomi's SDK through Mi Fitness) works on the owner's Band 11.
+The installer for the band app in the same module is new in 1.6.0 and has not been tried on a real
+band yet; see `../band-app/README.md`.
 
 ## Run and build
 
@@ -24,6 +25,10 @@ Android (needs JDK 17+, Android SDK 37, NDK 27.1; Expo Go is not enough because 
 modules/band-link/fetch-sdk.sh
 ```
 
+The app installs the band app from `modules/band-link/android/src/main/assets/bandmap-band.rpk`. The
+file is not in the repository; the release workflow puts it there. For a local build, copy the output of
+`../band-app` to that name before Gradle runs, or the app will say that it contains no band app.
+
 ```bash
 npx expo prebuild --platform android
 ```
@@ -31,6 +36,16 @@ npx expo prebuild --platform android
 ```bash
 cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
 ```
+
+Unit tests of the Kotlin module (the installer's log reader, encryption and messages):
+
+```bash
+cd android && ./gradlew :band-link:testDebugUnitTest
+```
+
+Gradle signs the APK with a throwaway debug key. For the phone to talk to the band it must be signed
+with the same key as the band app: `zipalign` first, then `apksigner`, as in
+`../.github/workflows/build.yml`.
 
 Browser, for checking flows during development (the product is the Android app):
 
@@ -47,7 +62,7 @@ npm run web
 | `src/services/` | Adapters behind interfaces: `RoutingProvider` (Valhalla, OSRM as fallback), `GeocodingProvider` (Geoapify, then Photon, then Nominatim), `SpeedLimitEstimator` (Geoapify), `LocationProvider` (device, simulated), `BandConnectionManager` |
 | `src/features/navigation/` | Trip session (engine + location + rerouting + band) and route planning |
 | `src/store/` | Zustand: saved settings and recent places; in-memory trip state |
-| `modules/band-link/` | Kotlin Expo module around Xiaomi's `xms-wearable` SDK (fetched by `fetch-sdk.sh`, not committed) |
+| `modules/band-link/` | Kotlin Expo module around Xiaomi's `xms-wearable` SDK (fetched by `fetch-sdk.sh`, not committed), and the installer that sends the band app to the band |
 | `src/components/` | Map (`MapView.tsx` native MapLibre, `MapView.web.tsx` MapLibre GL JS), UI parts |
 | `src/i18n/` | Turkish (default) and English (on a device set to English) strings |
 | `tools/gen_icons.py` | Draws the app icons |
@@ -96,6 +111,7 @@ licence texts of the bundled libraries inside the app.
 - Photon search works on the owner's phone (1.4.0).
 - Version 1.5.0 (new map style, direction arrow, closer camera, estimated limits, Geoapify) was run
   in the browser build against the live services; it has not been run on a phone or a band yet.
+- Version 1.6.0: the band app installer was checked with unit tests only.
 - The band link and a real GPS trip were seen working on the owner's phone and band with earlier
   versions.
 - **Not checked:** behaviour in the background. Navigation

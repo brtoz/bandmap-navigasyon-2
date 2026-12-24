@@ -97,6 +97,14 @@ def arrive():
     return img
 
 
+def lost():
+    """No link with the phone: an exclamation mark, which cannot be taken for a direction."""
+    img, d = canvas()
+    d.rounded_rectangle(P([(47, 14), (65, 72)]), radius=9 * S, fill=WHITE)
+    d.ellipse(P([(46, 82), (66, 102)]), fill=WHITE)
+    return img
+
+
 def logo():
     img = Image.new("RGBA", (N * S, N * S), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -154,5 +162,6 @@ save(sh, "m_sharp_left.png")
 save(sh.transpose(Image.FLIP_LEFT_RIGHT), "m_sharp_right.png")
 save(roundabout(), "m_roundabout.png")
 save(arrive(), "m_arrive.png")
+save(lost(), "m_lost.png")
 logo()
 print("icons written to", OUT)

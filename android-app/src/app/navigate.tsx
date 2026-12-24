@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { maneuverIcon, maneuverText } from '@/components/maneuver';
@@ -36,19 +36,46 @@ function KeepAwake() {
   return null;
 }
 
+/** Ends the trip. dismissTo returns to the home screen already there; replace would add another. */
+function endTrip() {
+  navigationSession.stop();
+  router.dismissTo('/');
+}
+
 export default function NavigateScreen() {
   const insets = useSafeAreaInsets();
   const nav = useNavigation((s) => s.nav);
   const route = useNavigation((s) => s.activeRoute);
   const location = useNavigation((s) => s.location);
   const rerouting = useNavigation((s) => s.rerouting);
+  const rerouteFailed = useNavigation((s) => s.rerouteFailed);
+  const autoReroute = useSettings((s) => s.navigation.autoReroute);
   const keepScreenOn = useSettings((s) => s.navigation.keepScreenOn);
   const bandStatus = useBandConnection().status;
 
   // Opened without a running trip (for example after the app was restarted): go home.
   useEffect(() => {
-    if (!route) router.replace('/');
+    if (!route) router.dismissTo('/');
   }, [route]);
+
+  // Back would leave this screen with the trip still running and no way to return to it.
+  useEffect(() => {
+    const listener = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (useNavigation.getState().nav?.status === 'arrived') endTrip();
+      else
+        Alert.alert(
+          t('endTripTitle'),
+          undefined,
+          [
+            { text: t('keepNavigating'), style: 'cancel' },
+            { text: t('endTrip'), style: 'destructive', onPress: endTrip },
+          ],
+          { cancelable: true },
+        );
+      return true;
+    });
+    return () => listener.remove();
+  }, []);
 
   const [screen, setScreen] = useState<{ height: number } | null>(null);
   const [panel, setPanel] = useState(PANEL_HEIGHT);
@@ -109,12 +136,8 @@ export default function NavigateScreen() {
     if (!follow.on) recenter();
   };
 
-  const stop = () => {
-    navigationSession.stop();
-    router.replace('/');
-  };
-
   const arrived = nav.status === 'arrived';
+  const lostText = rerouting ? 'rerouting' : !autoReroute ? 'returnToRoute' : rerouteFailed ? 'rerouteFailed' : 'rerouting';
   const maneuver = nav.nextManeuver;
   const street = nav.nextStreet || (maneuver?.type === 'straight' ? nav.currentStreet : '');
   const after = route.steps[nav.stepIndex + 2];
@@ -151,7 +174,7 @@ export default function NavigateScreen() {
               {rerouting ? <ActivityIndicator color="#1A1300" size="large" /> : <Icon name="alert" size={48} color="#1A1300" />}
               <View style={{ flex: 1 }}>
                 <Text style={[styles.bannerTitle, { color: '#1A1300' }]}>{t('offRoute')}</Text>
-                <Text style={[styles.bannerStreet, { color: '#1A1300' }]}>{t('rerouting')}</Text>
+                <Text style={[styles.bannerStreet, { color: '#1A1300' }]}>{t(lostText)}</Text>
               </View>
             </>
           ) : maneuver ? (
@@ -168,7 +191,7 @@ export default function NavigateScreen() {
           ) : null}
         </View>
         {soon && !arrived && !lost ? (
-          <View style={styles.then} accessibilityLabel={`${t('then')} ${maneuverText(soon)}`}>
+          <View style={styles.then} accessible accessibilityLabel={`${t('then')} ${maneuverText(soon)}`}>
             <Text style={styles.thenText}>{t('then')}</Text>
             <Icon name={maneuverIcon(soon.type)} size={26} color={colors.accentText} />
           </View>
@@ -186,6 +209,7 @@ export default function NavigateScreen() {
               <View style={styles.limitBox}>
                 <View
                   style={[styles.limit, (limitEstimated || limitKmh === undefined) && styles.limitSoft]}
+                  accessible
                   accessibilityLabel={limitKmh === undefined ? t('limitUnknown') : `${t('speedLimit')} ${limitKmh}${limitEstimated ? ` (${t('limitEstimated')})` : ''}`}>
                   <Text style={[styles.limitValue, limitKmh === undefined && { color: '#8A93A3' }]}>{limitKmh ?? '–'}</Text>
                 </View>
@@ -197,7 +221,7 @@ export default function NavigateScreen() {
           <View style={[styles.side, { bottom: panel + spacing.lg }]} pointerEvents="box-none">
             {/* Whether the band is receiving this trip: green when linked. Hidden where there is no band link. */}
             {bandStatus === 'unsupported' ? null : (
-              <View style={styles.bandBadge} accessibilityLabel={t(BAND_LABEL[bandStatus], { name: '' })}>
+              <View style={styles.bandBadge} accessible accessibilityLabel={t(BAND_LABEL[bandStatus], { name: '' })}>
                 <Icon name="watch" size={22} color={bandStatus === 'connected' ? colors.success : colors.textMuted} />
               </View>
             )}
@@ -223,7 +247,7 @@ export default function NavigateScreen() {
       <View style={[styles.bottom, { paddingBottom: insets.bottom + spacing.md }]} onLayout={(e) => setPanel(Math.round(e.nativeEvent.layout.height))}>
         {arrived ? (
           <View style={{ flex: 1 }}>
-            <PrimaryButton label={t('done')} icon="check" onPress={stop} />
+            <PrimaryButton label={t('done')} icon="check" onPress={endTrip} />
           </View>
         ) : (
           <>
@@ -233,7 +257,7 @@ export default function NavigateScreen() {
                 {formatDistance(nav.distanceRemaining)} · {nav.eta !== null ? formatClock(nav.eta) : '--:--'} {t('arrival')}
               </Text>
             </View>
-            <PrimaryButton label={t('stop')} icon="close" tone="danger" onPress={stop} />
+            <PrimaryButton label={t('stop')} icon="close" tone="danger" onPress={endTrip} />
           </>
         )}
       </View>

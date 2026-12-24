@@ -1,0 +1,541 @@
+{
+ "about": "Test vectors for the installer. All keys, random numbers, names, ids and files are made up. Hex is lower case, in wire order.",
+ "direction": {
+  "P>B": "phone to band",
+  "B>P": "band to phone"
+ },
+ "crc16_l1": {
+  "variant": "CRC-16/ARC: poly 0x8005 (reflected 0xa001), init 0, refin, refout, xorout 0; stored little-endian",
+  "cases": [
+   {
+    "data": "",
+    "crc": "0x0000",
+    "wire": "0000"
+   },
+   {
+    "data": "313233343536373839",
+    "crc": "0xbb3d",
+    "wire": "3dbb"
+   },
+   {
+    "data": "00",
+    "crc": "0x0000",
+    "wire": "0000"
+   },
+   {
+    "data": "a5a5",
+    "crc": "0x2bbb",
+    "wire": "bb2b"
+   },
+   {
+    "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+    "crc": "0x47bb",
+    "wire": "bb47"
+   }
+  ]
+ },
+ "crc32_mass": {
+  "variant": "CRC-32/ISO-HDLC (zlib); stored little-endian",
+  "cases": [
+   {
+    "data": "",
+    "crc": "0x00000000",
+    "wire": "00000000"
+   },
+   {
+    "data": "313233343536373839",
+    "crc": "0xcbf43926",
+    "wire": "2639f4cb"
+   },
+   {
+    "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+    "crc": "0xb0c0df2a",
+    "wire": "2adfc0b0"
+   }
+  ]
+ },
+ "session": {
+  "hello_spp_only": "badcfe00c00300000100ef",
+  "start_req": {
+   "version": [
+    1,
+    0,
+    0
+   ],
+   "mps": 64512,
+   "tx_win": 32,
+   "send_timeout_ms": 10000,
+   "tlv_order": "ascending type; any order is legal",
+   "payload": "0101030001000002020000fc03020020000402001027",
+   "l1": "a5a5020016001d4d0101030001000002020000fc03020020000402001027"
+  },
+  "start_rsp_made_up": {
+   "version": [
+    1,
+    0,
+    0
+   ],
+   "mps": 64512,
+   "tx_win": 16,
+   "send_timeout_ms": 5000,
+   "payload": "0201030001000002020000fc03020010000402008813",
+   "l1": "a5a502001600344c0201030001000002020000fc03020010000402008813"
+  },
+  "start_req_ble_244": {
+   "tx_win": 8,
+   "send_timeout_ms": 9000,
+   "l1": "a5a502001600a74c0101030001000002020000fc03020008000402002823"
+  },
+  "ack": [
+   {
+    "seq": 0,
+    "l1": "a5a5010000000000"
+   },
+   {
+    "seq": 5,
+    "l1": "a5a5010500000000"
+   },
+   {
+    "seq": 255,
+    "l1": "a5a501ff00000000"
+   }
+  ],
+  "nak": [
+   {
+    "seq": 0,
+    "l1": "a5a5000000000000"
+   },
+   {
+    "seq": 5,
+    "l1": "a5a5000500000000"
+   },
+   {
+    "seq": 255,
+    "l1": "a5a500ff00000000"
+   }
+  ]
+ },
+ "auth_kdf": {
+  "auth_key": "00112233445566778899aabbccddeeff",
+  "app_random": "101112131415161718191a1b1c1d1e1f",
+  "device_random": "c0c1c2c3c4c5c6c7c8c9cacbcccdcecf",
+  "salt": "101112131415161718191a1b1c1d1e1fc0c1c2c3c4c5c6c7c8c9cacbcccdcecf",
+  "info_ascii": "miwear-auth",
+  "prk": "d17ed63e1170fa5472da7c9d39e425c3c5fa4250434b7c66bb575f75d0fbac4b",
+  "t1": "b4bfb24c76b6114c0c578e98656cb0254eae8505e35068f185151de9d527ce77",
+  "t2": "a3f79d44529c6c4e1bd500b241de022da97d1a838d3520e3d814db887a36db86",
+  "okm64": "b4bfb24c76b6114c0c578e98656cb0254eae8505e35068f185151de9d527ce77a3f79d44529c6c4e1bd500b241de022da97d1a838d3520e3d814db887a36db86",
+  "band_to_phone_key": "b4bfb24c76b6114c0c578e98656cb025",
+  "phone_to_band_key": "4eae8505e35068f185151de9d527ce77",
+  "band_to_phone_nonce4": "a3f79d44",
+  "phone_to_band_nonce4": "529c6c4e",
+  "unused_okm_40_64": "1bd500b241de022da97d1a838d3520e3d814db887a36db86"
+ },
+ "auth_hmac": {
+  "device_sign": {
+   "key": "b4bfb24c76b6114c0c578e98656cb025",
+   "message": "c0c1c2c3c4c5c6c7c8c9cacbcccdcecf101112131415161718191a1b1c1d1e1f",
+   "mac": "80cd6d80d208977e0ee148c80a387bbfdac6ac75525ebeccab2b624772d9e7fa"
+  },
+  "app_sign": {
+   "key": "4eae8505e35068f185151de9d527ce77",
+   "message": "101112131415161718191a1b1c1d1e1fc0c1c2c3c4c5c6c7c8c9cacbcccdcecf",
+   "mac": "c7a1705c23962baea9dd2d5ae96a1e6a93ce634fba3d8ca0125e8db155391aeb"
+  },
+  "wrong_key_case": {
+   "phone_auth_key": "01112233445566778899aabbccddeeff",
+   "expected_device_sign_computed_by_phone": "f6935a332d7aa17ae5addf5c0f7c574878250625baafaed2cbbb3e7858bfd31f",
+   "must_equal_received": false
+  }
+ },
+ "ccm": {
+  "params": "AES-128-CCM, nonce 12, tag 4, no AAD, output ciphertext||tag",
+  "key": "4eae8505e35068f185151de9d527ce77",
+  "nonce": "529c6c4e0000000000000000",
+  "plaintext_companion_device": "08001a0742616e644d617020ffffffff0f",
+  "b0": "0a529c6c4e0000000000000000000011",
+  "cbc_mac_first4": "b41b6af8",
+  "keystream_s0": "8af8f6dc5568199b7577555d982c19d4",
+  "keystream_s1": "a02f72931ad801aa17d131f95700fc40",
+  "ciphertext": "a82f689458b96fce5ab041d9a8ff03bf7e",
+  "tag": "3ee39c24",
+  "output": "a82f689458b96fce5ab041d9a8ff03bf7e3ee39c24",
+  "extra_cases": [
+   {
+    "key": "404142434445464748494a4b4c4d4e4f",
+    "nonce": "707172737475767778797a7b",
+    "plaintext": "",
+    "output": "32945f76"
+   },
+   {
+    "key": "404142434445464748494a4b4c4d4e4f",
+    "nonce": "707172737475767778797a7b",
+    "plaintext": "00",
+    "output": "0746721d8e"
+   },
+   {
+    "key": "404142434445464748494a4b4c4d4e4f",
+    "nonce": "707172737475767778797a7b",
+    "plaintext": "00070e151c232a31383f464d545b6269",
+    "output": "07dcadab2c828acd0b2467346806b1899d6eb2a0"
+   },
+   {
+    "key": "404142434445464748494a4b4c4d4e4f",
+    "nonce": "707172737475767778797a7b",
+    "plaintext": "00070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0",
+    "output": "07dcadab2c828acd0b2467346806b18960b47b4b3a0258adb20476322c75f44e8e3d4cde34"
+   }
+  ]
+ },
+ "ctr": {
+  "params": "AES-128-CTR; initial 16-byte counter block = the key itself; 128-bit big-endian increment; restarted for every layer 2 packet",
+  "counter_carry_case": {
+   "key_and_iv": "000102030405060708090a0bffffffff",
+   "plaintext": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f",
+   "ciphertext": "0f7891055d2039fb3636ea7e7edbdffe3ccd839e6e76bf5a3edcbf271794f505df23666b6ed02ab7d2d5366e00690f6f",
+   "note": "the second counter block is 000102030405060708090a0c00000000"
+  }
+ },
+ "protobuf": {
+  "package_name": "com.example.demo",
+  "version_code": 7,
+  "fingerprint_made_up": "76987a37b9348f2b497e0a1a7ef661264ab35ce9",
+  "note": "plaintext WearPacket bytes",
+  "messages": {
+   "get_installed_list": "08141000",
+   "installed_list_empty": "08141000b201020a00",
+   "installed_list_one": "08141000b201360a340a320a10636f6d2e6578616d706c652e64656d6f121476987a37b9348f2b497e0a1a7ef661264ab35ce9180720012a0444656d6f",
+   "install_request": "08141001b2011912170a10636f6d2e6578616d706c652e64656d6f100718c801",
+   "install_response_ready": "08141001b201061a0408001040",
+   "install_response_low_storage": "08141001b201041a020803",
+   "mass_prepare_request": "08161000c201190a1708401210beea37dc31b22742a9995db7f277664f18c801",
+   "mass_prepare_response_ready": "08161000c2011a12180a10beea37dc31b22742a9995db7f277664f100020002840",
+   "mass_prepare_response_resume_100": "08161000c2011a12180a10beea37dc31b22742a9995db7f277664f100020642840",
+   "install_result_success_name": "08141002b20116221408001210636f6d2e6578616d706c652e64656d6f",
+   "install_result_success_item": "08141002b20138223608001a320a10636f6d2e6578616d706c652e64656d6f121476987a37b9348f2b497e0a1a7ef661264ab35ce9180720012a0444656d6f",
+   "install_result_verify_failed": "08141002b20116221408021210636f6d2e6578616d706c652e64656d6f",
+   "launch": "08141004b2012f322d0a280a10636f6d2e6578616d706c652e64656d6f121476987a37b9348f2b497e0a1a7ef661264ab35ce912012f",
+   "uninstall": "08141003b2012a2a280a10636f6d2e6578616d706c652e64656d6f121476987a37b9348f2b497e0a1a7ef661264ab35ce9",
+   "band_asks_phone_app_status": "08141006b2012a2a280a10636f6d2e6578616d706c652e64656d6f121476987a37b9348f2b497e0a1a7ef661264ab35ce9",
+   "phone_app_status_connected": "08141007b2012e422c0a280a10636f6d2e6578616d706c652e64656d6f121476987a37b9348f2b497e0a1a7ef661264ab35ce91001",
+   "phone_app_status_disconnected": "08141007b2012e422c0a280a10636f6d2e6578616d706c652e64656d6f121476987a37b9348f2b497e0a1a7ef661264ab35ce91002",
+   "generic_error_not_support": "08141001a00601",
+   "get_device_info": "08021002",
+   "get_storage_info": "0802103e",
+   "network_status": "0802105c2205da03020802",
+   "auth_app_verify": "0801101a1a15f201120a10101112131415161718191a1b1c1d1e1f",
+   "auth_device_verify": "0801101a1a37fa01340a10c0c1c2c3c4c5c6c7c8c9cacbcccdcecf122080cd6d80d208977e0ee148c80a387bbfdac6ac75525ebeccab2b624772d9e7fa",
+   "auth_app_confirm": "0801101b1a3c8202390a20c7a1705c23962baea9dd2d5ae96a1e6a93ce634fba3d8ca0125e8db155391aeb1215a82f689458b96fce5ab041d9a8ff03bf7e3ee39c24",
+   "auth_device_confirm_ok": "0801101b1a058a02020801",
+   "account_error_7": "0801101b1a021807"
+  }
+ },
+ "mass": {
+  "normal": {
+   "file": "504b03040524436281a0bfdefd1c3b5a7998b7d6f51433527190afceed0c2b4a6988a7c6e504234261809fbeddfc1b3a597897b6d5f4133251708faecdec0b2a496887a6c5e4032241607f9ebddcfb1a39587796b5d4f31231506f8eadcceb0a29486786a5c4e30221405f7e9dbcdbfa1938577695b4d3f211304f6e8daccbea0928476685a4c3e201203f5e7d9cbbdaf91837567594b3d2f1102f4e6d8cabcae90827466584a3c2e1001f3e5d7c9bbad9f81736557493b2d1f00f2e4d6c8baac9e80726456483a2",
+   "file_md5": "beea37dc31b22742a9995db7f277664f",
+   "data_type": 64,
+   "resume_offset": 0,
+   "slice_length": 64,
+   "fragment_max": 58,
+   "stream_length": 226,
+   "crc32": "0x6fc88cb6",
+   "stream": "0040beea37dc31b22742a9995db7f277664fc8000000504b03040524436281a0bfdefd1c3b5a7998b7d6f51433527190afceed0c2b4a6988a7c6e504234261809fbeddfc1b3a597897b6d5f4133251708faecdec0b2a496887a6c5e4032241607f9ebddcfb1a39587796b5d4f31231506f8eadcceb0a29486786a5c4e30221405f7e9dbcdbfa1938577695b4d3f211304f6e8daccbea0928476685a4c3e201203f5e7d9cbbdaf91837567594b3d2f1102f4e6d8cabcae90827466584a3c2e1001f3e5d7c9bbad9f81736557493b2d1f00f2e4d6c8baac9e80726456483a2b68cc86f",
+   "total_blocks": 4,
+   "layer2_packets": [
+    "0201040001000040beea37dc31b22742a9995db7f277664fc8000000504b03040524436281a0bfdefd1c3b5a7998b7d6f51433527190afceed0c2b4a6988a7c6",
+    "020104000200e504234261809fbeddfc1b3a597897b6d5f4133251708faecdec0b2a496887a6c5e4032241607f9ebddcfb1a39587796b5d4f31231506f8eadcc",
+    "020104000300eb0a29486786a5c4e30221405f7e9dbcdbfa1938577695b4d3f211304f6e8daccbea0928476685a4c3e201203f5e7d9cbbdaf91837567594b3d2",
+    "020104000400f1102f4e6d8cabcae90827466584a3c2e1001f3e5d7c9bbad9f81736557493b2d1f00f2e4d6c8baac9e80726456483a2b68cc86f"
+   ]
+  },
+  "crc_split_over_last_two_blocks": {
+   "file": "504b03040524436281a0bfdefd1c3b5a7998b7d6f51433527190afceed0c2b4a6988a7c6e504234261809fbeddfc1b3a597897b6d5f4133251708faecdec0b2a496887a6c5e4032241607f9ebddcfb1a39587796b5d4f31231506f8eadcceb0a29486786a5c4e30221405f7e9dbcdbfa1938577695b4d3f211304f6e8daccbea0928476685a4c3e201203f5e7d9cbbdaf91837567594",
+   "file_md5": "ccf42f9b63b5e16aa6ace1b6026aae3a",
+   "data_type": 64,
+   "resume_offset": 0,
+   "slice_length": 64,
+   "fragment_max": 58,
+   "stream_length": 176,
+   "crc32": "0xfe499f30",
+   "stream": "0040ccf42f9b63b5e16aa6ace1b6026aae3a96000000504b03040524436281a0bfdefd1c3b5a7998b7d6f51433527190afceed0c2b4a6988a7c6e504234261809fbeddfc1b3a597897b6d5f4133251708faecdec0b2a496887a6c5e4032241607f9ebddcfb1a39587796b5d4f31231506f8eadcceb0a29486786a5c4e30221405f7e9dbcdbfa1938577695b4d3f211304f6e8daccbea0928476685a4c3e201203f5e7d9cbbdaf91837567594309f49fe",
+   "total_blocks": 4,
+   "layer2_packets": [
+    "0201040001000040ccf42f9b63b5e16aa6ace1b6026aae3a96000000504b03040524436281a0bfdefd1c3b5a7998b7d6f51433527190afceed0c2b4a6988a7c6",
+    "020104000200e504234261809fbeddfc1b3a597897b6d5f4133251708faecdec0b2a496887a6c5e4032241607f9ebddcfb1a39587796b5d4f31231506f8eadcc",
+    "020104000300eb0a29486786a5c4e30221405f7e9dbcdbfa1938577695b4d3f211304f6e8daccbea0928476685a4c3e201203f5e7d9cbbdaf91837567594309f",
+    "02010400040049fe"
+   ]
+  },
+  "exact_multiple": {
+   "file": "504b03040524436281a0bfdefd1c3b5a7998b7d6f51433527190afceed0c2b4a6988a7c6e504234261809fbeddfc1b3a597897b6d5f4133251708faecdec0b2a496887a6c5e4032241607f9ebddcfb1a39587796b5d4f31231506f8eadcceb0a29486786a5c4e30221405f7e9dbcdbfa1938577695b4d3f211304f6e8daccbea0928476685a4c3e201203f5e7d9cbbdaf9183756",
+   "file_md5": "bd1b72f7c29c97a8fea425773d9c2a93",
+   "data_type": 64,
+   "resume_offset": 0,
+   "slice_length": 64,
+   "fragment_max": 58,
+   "stream_length": 174,
+   "crc32": "0x18c586c1",
+   "stream": "0040bd1b72f7c29c97a8fea425773d9c2a9394000000504b03040524436281a0bfdefd1c3b5a7998b7d6f51433527190afceed0c2b4a6988a7c6e504234261809fbeddfc1b3a597897b6d5f4133251708faecdec0b2a496887a6c5e4032241607f9ebddcfb1a39587796b5d4f31231506f8eadcceb0a29486786a5c4e30221405f7e9dbcdbfa1938577695b4d3f211304f6e8daccbea0928476685a4c3e201203f5e7d9cbbdaf9183756c186c518",
+   "total_blocks": 3,
+   "layer2_packets": [
+    "0201030001000040bd1b72f7c29c97a8fea425773d9c2a9394000000504b03040524436281a0bfdefd1c3b5a7998b7d6f51433527190afceed0c2b4a6988a7c6",
+    "020103000200e504234261809fbeddfc1b3a597897b6d5f4133251708faecdec0b2a496887a6c5e4032241607f9ebddcfb1a39587796b5d4f31231506f8eadcc",
+    "020103000300eb0a29486786a5c4e30221405f7e9dbcdbfa1938577695b4d3f211304f6e8daccbea0928476685a4c3e201203f5e7d9cbbdaf9183756c186c518"
+   ]
+  },
+  "resume_from_100": {
+   "file": "504b03040524436281a0bfdefd1c3b5a7998b7d6f51433527190afceed0c2b4a6988a7c6e504234261809fbeddfc1b3a597897b6d5f4133251708faecdec0b2a496887a6c5e4032241607f9ebddcfb1a39587796b5d4f31231506f8eadcceb0a29486786a5c4e30221405f7e9dbcdbfa1938577695b4d3f211304f6e8daccbea0928476685a4c3e201203f5e7d9cbbdaf91837567594b3d2f1102f4e6d8cabcae90827466584a3c2e1001f3e5d7c9bbad9f81736557493b2d1f00f2e4d6c8baac9e80726456483a2",
+   "file_md5": "beea37dc31b22742a9995db7f277664f",
+   "data_type": 64,
+   "resume_offset": 100,
+   "slice_length": 64,
+   "fragment_max": 58,
+   "stream_length": 126,
+   "crc32": "0x89799f57",
+   "stream": "0040beea37dc31b22742a9995db7f277664f64000000a5c4e30221405f7e9dbcdbfa1938577695b4d3f211304f6e8daccbea0928476685a4c3e201203f5e7d9cbbdaf91837567594b3d2f1102f4e6d8cabcae90827466584a3c2e1001f3e5d7c9bbad9f81736557493b2d1f00f2e4d6c8baac9e80726456483a2579f7989",
+   "total_blocks": 3,
+   "layer2_packets": [
+    "0201030001000040beea37dc31b22742a9995db7f277664f64000000a5c4e30221405f7e9dbcdbfa1938577695b4d3f211304f6e8daccbea0928476685a4c3e2",
+    "02010300020001203f5e7d9cbbdaf91837567594b3d2f1102f4e6d8cabcae90827466584a3c2e1001f3e5d7c9bbad9f81736557493b2d1f00f2e4d6c8baac9e8",
+    "0201030003000726456483a2579f7989"
+   ]
+  },
+  "arithmetic_only": [
+   {
+    "file_length": 74890,
+    "slice_length": 4096,
+    "stream_length": 74916,
+    "total_blocks": 19,
+    "last_fragment": 1296
+   },
+   {
+    "file_length": 74890,
+    "slice_length": 2048,
+    "stream_length": 74916,
+    "total_blocks": 37,
+    "last_fragment": 1404
+   },
+   {
+    "file_length": 74890,
+    "slice_length": 1024,
+    "stream_length": 74916,
+    "total_blocks": 74,
+    "last_fragment": 602
+   }
+  ]
+ },
+ "transcript": {
+  "note": "A full made-up session. The band side follows the same rules, it was not recorded.",
+  "steps": [
+   {
+    "dir": "P>B",
+    "what": "hello",
+    "wire": "badcfe00c00300000100ef"
+   },
+   {
+    "dir": "P>B",
+    "what": "START_REQ",
+    "wire": "a5a5020016001d4d0101030001000002020000fc03020020000402001027"
+   },
+   {
+    "dir": "B>P",
+    "what": "START_RSP",
+    "wire": "a5a502001600344c0201030001000002020000fc03020010000402008813"
+   },
+   {
+    "dir": "P>B",
+    "what": "AuthVerify / auth_app_verify, clear (seq 0)",
+    "wire": "a5a503001d00668a01010801101a1a15f201120a10101112131415161718191a1b1c1d1e1f",
+    "layer2": "01010801101a1a15f201120a10101112131415161718191a1b1c1d1e1f",
+    "protobuf": "0801101a1a15f201120a10101112131415161718191a1b1c1d1e1f"
+   },
+   {
+    "dir": "B>P",
+    "what": "ack 0",
+    "wire": "a5a5010000000000"
+   },
+   {
+    "dir": "B>P",
+    "what": "auth_device_verify, clear (seq 0)",
+    "wire": "a5a503003f00193f01010801101a1a37fa01340a10c0c1c2c3c4c5c6c7c8c9cacbcccdcecf122080cd6d80d208977e0ee148c80a387bbfdac6ac75525ebeccab2b624772d9e7fa",
+    "layer2": "01010801101a1a37fa01340a10c0c1c2c3c4c5c6c7c8c9cacbcccdcecf122080cd6d80d208977e0ee148c80a387bbfdac6ac75525ebeccab2b624772d9e7fa",
+    "protobuf": "0801101a1a37fa01340a10c0c1c2c3c4c5c6c7c8c9cacbcccdcecf122080cd6d80d208977e0ee148c80a387bbfdac6ac75525ebeccab2b624772d9e7fa"
+   },
+   {
+    "dir": "P>B",
+    "what": "ack 0",
+    "wire": "a5a5010000000000"
+   },
+   {
+    "dir": "P>B",
+    "what": "AuthConfirm / auth_app_confirm, clear (seq 1)",
+    "wire": "a5a503014400734b01010801101b1a3c8202390a20c7a1705c23962baea9dd2d5ae96a1e6a93ce634fba3d8ca0125e8db155391aeb1215a82f689458b96fce5ab041d9a8ff03bf7e3ee39c24",
+    "layer2": "01010801101b1a3c8202390a20c7a1705c23962baea9dd2d5ae96a1e6a93ce634fba3d8ca0125e8db155391aeb1215a82f689458b96fce5ab041d9a8ff03bf7e3ee39c24",
+    "protobuf": "0801101b1a3c8202390a20c7a1705c23962baea9dd2d5ae96a1e6a93ce634fba3d8ca0125e8db155391aeb1215a82f689458b96fce5ab041d9a8ff03bf7e3ee39c24"
+   },
+   {
+    "dir": "B>P",
+    "what": "ack 1",
+    "wire": "a5a5010100000000"
+   },
+   {
+    "dir": "B>P",
+    "what": "auth_device_confirm, clear (seq 1)",
+    "wire": "a5a503010d004dab01010801101b1a058a02020801",
+    "layer2": "01010801101b1a058a02020801",
+    "protobuf": "0801101b1a058a02020801"
+   },
+   {
+    "dir": "P>B",
+    "what": "ack 1",
+    "wire": "a5a5010100000000"
+   },
+   {
+    "dir": "P>B",
+    "what": "get_installed_list, encrypted (seq 2)",
+    "wire": "a5a503020600e69a0102e1f61cf3",
+    "layer2": "0102e1f61cf3",
+    "protobuf": "08141000"
+   },
+   {
+    "dir": "B>P",
+    "what": "ack 2",
+    "wire": "a5a5010200000000"
+   },
+   {
+    "dir": "B>P",
+    "what": "installed_list_empty, encrypted (seq 2)",
+    "wire": "a5a503020b00f182010233a856e36e87a7ea44",
+    "layer2": "010233a856e36e87a7ea44",
+    "protobuf": "08141000b201020a00"
+   },
+   {
+    "dir": "P>B",
+    "what": "ack 2",
+    "wire": "a5a5010200000000"
+   },
+   {
+    "dir": "P>B",
+    "what": "install_request, encrypted (seq 3)",
+    "wire": "a5a503032200012e0102e1f61cf2eed6912d0e107b41b48fe51a21ba57644d2691663ea1c22e9f7f888c",
+    "layer2": "0102e1f61cf2eed6912d0e107b41b48fe51a21ba57644d2691663ea1c22e9f7f888c",
+    "protobuf": "08141001b2011912170a10636f6d2e6578616d706c652e64656d6f100718c801"
+   },
+   {
+    "dir": "B>P",
+    "what": "ack 3",
+    "wire": "a5a5010300000000"
+   },
+   {
+    "dir": "B>P",
+    "what": "install_response_ready, encrypted (seq 3)",
+    "wire": "a5a503030f007f9a010233a856e26e87a3fa4059d7622a",
+    "layer2": "010233a856e26e87a3fa4059d7622a",
+    "protobuf": "08141001b201061a0408001040"
+   },
+   {
+    "dir": "P>B",
+    "what": "ack 3",
+    "wire": "a5a5010300000000"
+   },
+   {
+    "dir": "P>B",
+    "what": "mass_prepare_request, encrypted (seq 4)",
+    "wire": "a5a50304220017ef0102e1f41cf39ed691350e122b30cb5c214885ea883363ea265fec3eda58d77f888c",
+    "layer2": "0102e1f41cf39ed691350e122b30cb5c214885ea883363ea265fec3eda58d77f888c",
+    "protobuf": "08161000c201190a1708401210beea37dc31b22742a9995db7f277664f18c801"
+   },
+   {
+    "dir": "B>P",
+    "what": "ack 4",
+    "wire": "a5a5010400000000"
+   },
+   {
+    "dir": "B>P",
+    "what": "mass_prepare_response_ready, encrypted (seq 4)",
+    "wire": "a5a5030423000165010233aa56e31e87bff25c5bc7cc80238df20257aec4636667fd3075d4c37fc9244bf8",
+    "layer2": "010233aa56e31e87bff25c5bc7cc80238df20257aec4636667fd3075d4c37fc9244bf8",
+    "protobuf": "08161000c2011a12180a10beea37dc31b22742a9995db7f277664f100020002840"
+   },
+   {
+    "dir": "P>B",
+    "what": "ack 4",
+    "wire": "a5a5010400000000"
+   },
+   {
+    "dir": "P>B",
+    "what": "MASS block 1, clear (seq 5)",
+    "wire": "a5a503054000a7900201040001000040beea37dc31b22742a9995db7f277664fc8000000504b03040524436281a0bfdefd1c3b5a7998b7d6f51433527190afceed0c2b4a6988a7c6",
+    "layer2": "0201040001000040beea37dc31b22742a9995db7f277664fc8000000504b03040524436281a0bfdefd1c3b5a7998b7d6f51433527190afceed0c2b4a6988a7c6"
+   },
+   {
+    "dir": "P>B",
+    "what": "MASS block 2, clear (seq 6)",
+    "wire": "a5a5030640002f3e020104000200e504234261809fbeddfc1b3a597897b6d5f4133251708faecdec0b2a496887a6c5e4032241607f9ebddcfb1a39587796b5d4f31231506f8eadcc",
+    "layer2": "020104000200e504234261809fbeddfc1b3a597897b6d5f4133251708faecdec0b2a496887a6c5e4032241607f9ebddcfb1a39587796b5d4f31231506f8eadcc"
+   },
+   {
+    "dir": "P>B",
+    "what": "MASS block 3, clear (seq 7)",
+    "wire": "a5a503074000382a020104000300eb0a29486786a5c4e30221405f7e9dbcdbfa1938577695b4d3f211304f6e8daccbea0928476685a4c3e201203f5e7d9cbbdaf91837567594b3d2",
+    "layer2": "020104000300eb0a29486786a5c4e30221405f7e9dbcdbfa1938577695b4d3f211304f6e8daccbea0928476685a4c3e201203f5e7d9cbbdaf91837567594b3d2"
+   },
+   {
+    "dir": "P>B",
+    "what": "MASS block 4, clear (seq 8)",
+    "wire": "a5a503083a003fda020104000400f1102f4e6d8cabcae90827466584a3c2e1001f3e5d7c9bbad9f81736557493b2d1f00f2e4d6c8baac9e80726456483a2b68cc86f",
+    "layer2": "020104000400f1102f4e6d8cabcae90827466584a3c2e1001f3e5d7c9bbad9f81736557493b2d1f00f2e4d6c8baac9e80726456483a2b68cc86f"
+   },
+   {
+    "dir": "B>P",
+    "what": "ack 8",
+    "wire": "a5a5010800000000"
+   },
+   {
+    "dir": "B>P",
+    "what": "install_result_success_name, encrypted (seq 5)",
+    "wire": "a5a503051f002062010233a856e16e87b3c25059d7607a773eae9e15940c974bbc6a6977febe10",
+    "layer2": "010233a856e16e87b3c25059d7607a773eae9e15940c974bbc6a6977febe10",
+    "protobuf": "08141002b20116221408001210636f6d2e6578616d706c652e64656d6f"
+   },
+   {
+    "dir": "P>B",
+    "what": "ack 5",
+    "wire": "a5a5010500000000"
+   },
+   {
+    "dir": "P>B",
+    "what": "get_installed_list, encrypted (seq 9)",
+    "wire": "a5a503090600e69a0102e1f61cf3",
+    "layer2": "0102e1f61cf3",
+    "protobuf": "08141000"
+   },
+   {
+    "dir": "B>P",
+    "what": "ack 9",
+    "wire": "a5a5010900000000"
+   },
+   {
+    "dir": "B>P",
+    "what": "installed_list_one, encrypted (seq 6)",
+    "wire": "a5a503063f0051a4010233a856e36e8793ea705be5787a773eae9e15940c974bbc6a6977febe10fb301520ff8c9c743d94dc351e70e0d643009e8814531e18fb189eee85b4f539",
+    "layer2": "010233a856e36e8793ea705be5787a773eae9e15940c974bbc6a6977febe10fb301520ff8c9c743d94dc351e70e0d643009e8814531e18fb189eee85b4f539",
+    "protobuf": "08141000b201360a340a320a10636f6d2e6578616d706c652e64656d6f121476987a37b9348f2b497e0a1a7ef661264ab35ce9180720012a0444656d6f"
+   },
+   {
+    "dir": "P>B",
+    "what": "ack 6",
+    "wire": "a5a5010600000000"
+   }
+  ]
+ },
+ "resync": {
+  "stream": "badcfe00a5000102efa5a503000700c325010169656c6c6fa5a50301050004ab0101616263a5a503022a0034d0010178787878787878787878a5a503030300d1b301017a",
+  "expected_frames": [
+   "a5a50301050004ab0101616263",
+   "a5a503030300d1b301017a"
+  ],
+  "note": "junk, one frame with a bad CRC, a good frame, a truncated frame, a good frame"
+ }
+}

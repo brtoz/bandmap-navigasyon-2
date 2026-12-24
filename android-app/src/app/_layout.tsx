@@ -3,8 +3,7 @@ import { Stack } from 'expo-router/stack';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
-import { band } from '@/services';
-import { useSettings } from '@/store/settingsStore';
+import { autoConnectBand } from '@/hooks/autoConnectBand';
 import { colors } from '@/theme';
 
 const theme = {
@@ -14,9 +13,7 @@ const theme = {
 
 export default function RootLayout() {
   // Try the band once when the app opens; failure just leaves the status as "not connected".
-  useEffect(() => {
-    if (useSettings.getState().bandDisplay.autoReconnect) void band.connect();
-  }, []);
+  useEffect(() => autoConnectBand(), []);
 
   return (
     <ThemeProvider value={theme}>

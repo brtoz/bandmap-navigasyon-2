@@ -7,7 +7,7 @@
   // İsteklerde konum ve arama metni var; kayıt tutulmaz.
   "observability": { "enabled": false },
   "ratelimits": [
-    // Bir adresten dakikada en fazla bu kadar Geoapify kredisi (yaklaşık; Cloudflare konumu başına).
+    // Bir adresten (IPv6'da bir /64 ağından) dakikada en fazla bu kadar Geoapify kredisi (yaklaşık; Cloudflare konumu başına).
     { "name": "PER_CLIENT", "namespace_id": "4101", "simple": { "limit": 120, "period": 60 } }
   ]
 }

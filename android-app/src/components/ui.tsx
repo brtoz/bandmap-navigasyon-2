@@ -104,6 +104,9 @@ export function SwitchRow({
         {hint ? <Text style={styles.rowHint}>{hint}</Text> : null}
       </View>
       <Switch
+        // The text beside it is a separate element, so the switch has to carry its own name.
+        accessibilityLabel={label}
+        accessibilityHint={hint}
         value={value}
         onValueChange={onChange}
         trackColor={{ false: colors.border, true: colors.accent }}

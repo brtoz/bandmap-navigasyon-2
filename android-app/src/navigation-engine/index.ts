@@ -1,6 +1,6 @@
 export { NavigationEngine } from './NavigationEngine';
 export type { EngineUpdate, NavigationEvent } from './NavigationEngine';
-export { DEFAULT_ENGINE_CONFIG } from './config';
+export { COARSE_ACCURACY_M, DEFAULT_ENGINE_CONFIG } from './config';
 export type { EngineConfig } from './config';
 export { snapToRoute, stepIndexAt } from './progress';
 export { followZoom, glideHeading, glideTarget, headingAlong, offset, turnArrow } from './camera';

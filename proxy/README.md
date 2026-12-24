@@ -22,10 +22,16 @@ Cloudflare bu klasörün bir kopyasını GitHub hesabınızda ayrı bir depo ola
 ## Ne yapar, ne yapmaz
 
 - Yalnızca uygulamanın üç isteğini geçirir: arama, noktadan adres, yol eşleştirme (hız sınırı). Gerisi 404 alır.
-- Bir internet adresinden dakikada yaklaşık 120 kredilik istekten fazlasını reddeder (429).
+- Bir internet adresinden dakikada yaklaşık 120 kredilik istekten fazlasını reddeder (429). IPv6'da aynı ağdaki
+  (/64) adresler birlikte sayılır.
 - Arama metnini ve konumu kaydetmez, arayanın adresini Geoapify'a iletmez.
 - Aracının adresini bilen biri onu kullanabilir; sınır bunu yavaşlatır, tamamen engellemez. Günlük kredi biterse
   uygulama aramada Photon'a döner ve tahmini hız sınırını göstermez.
+
+## Güncelleme
+
+Uygulamanın yeni sürümü aracıyı güncellemez. Bu klasördeki kod değişince `npm run deploy` ile (ya da Cloudflare'in açtığı
+depoya değişikliği aktararak) yeniden yayımlayın.
 
 ## Geliştirme
 

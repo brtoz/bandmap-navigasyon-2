@@ -9,7 +9,8 @@ android-app/src
         ▼                    ▼
      store/  ◄──────────  services/  (routing, geocoding, location, band: interfaces + adapters)
 
-android-app/modules/band-link   Kotlin module: Xiaomi's SDK, through Mi Fitness, to the band
+android-app/modules/band-link   Kotlin module: Xiaomi's SDK, through Mi Fitness, to the band;
+                                the installer for the band app, straight over Bluetooth
 band-app/                       Vela JS app on the band (display, vibration)
 poc/                            Phase 0 proof of concept (kept for reference)
 ```
@@ -32,14 +33,16 @@ poc/                            Phase 0 proof of concept (kept for reference)
 3. The session writes the state to the store; the navigate screen re-renders.
 4. `BandUpdatePolicy.next(state, events, settings)` decides whether the band needs a message:
    only when the displayed maneuver, rounded distance or street changes, when an event should
-   vibrate, or on a 10 s heartbeat.
+   vibrate, or on a 10 s heartbeat. The heartbeat goes on without fixes and after the arrival, until
+   the trip is closed.
 5. On `off_route` the session asks the `RoutingProvider` for a new route (at most once every
    8 s) and hands it to the engine.
 
 ## Engine behaviour worth knowing
 
 - **Snapping** searches only a window around the last known position (60 m back, 500 m ahead when
-  driving), so a route that crosses itself cannot make the position jump. While off route the
+  driving), so a route that crosses itself cannot make the position jump. After a gap without
+  fixes, such as a tunnel, the window grows with the time that passed. While off route the
   whole route is searched so the traveller can rejoin anywhere.
 - **Off route** needs several consecutive fixes outside the corridor (50 m plus the fix's own
   accuracy, three fixes when driving). One bad fix does nothing.
@@ -72,7 +75,8 @@ Phone → band, JSON with short keys (about 90 bytes):
 
 `{"t":"stop"}` ends the trip on the band.
 
-Band → phone: `{"t":"hello","v":2}` when the band app opens, `{"t":"ack","seq":n}` per message.
+Band → phone: `{"t":"hello","v":3}` when the band app opens, `{"t":"ack","seq":n}` per message.
+On a global Band 11 Mi Fitness does not deliver either of them.
 
 The transport is Xiaomi's `xms-wearable` SDK through Mi Fitness (see
 [PHASE0_FEASIBILITY.md](PHASE0_FEASIBILITY.md)), wrapped by the Kotlin module in
@@ -80,8 +84,57 @@ The transport is Xiaomi's `xms-wearable` SDK through Mi Fitness (see
 the band shows is decided on the phone: a field the user switched off is not sent.
 
 Link handling: the app tries to connect when it opens; during a trip a lost link is retried every
-15 s; three failed sends in a row, or Mi Fitness stopping, mark the link as lost. The band shows
-`NO PHONE` when the link closes or no message arrives for 25 s.
+15 s; three failed sends in a row, or Mi Fitness stopping, mark the link as lost. When the link
+closes during a trip or no message arrives for 25 s, the band takes the old instruction, speed, limit
+and map off the screen and shows a red panel with "Bağlantı yok" ("Not connected"), so that an old
+turn is never taken for a current one. The next message restores everything. After an arrival silence
+is normal and no notice appears. Without a trip the notice is only the panel's last line, where
+"Hazır" ("Ready") stands otherwise.
+
+The band is asked to keep its screen on while messages come in, and for two minutes after the last
+message or touch.
+
+## Installing the band app
+
+Mi Fitness cannot install an app from a file, so for this one job the phone app talks to the band
+itself. Everything else, the whole of navigation included, goes through Mi Fitness.
+
+```
+Installing:       BandMap ── Bluetooth Classic (serial port) ──► band
+Everything else:  BandMap ── Xiaomi SDK ──► Mi Fitness ── Bluetooth ──► band
+```
+
+1. **Key.** The band accepts only a phone that proves it knows the band's 16-byte key. Mi Fitness writes
+   the key into the log it can export to `Download/wearablelog`. The user picks that zip; the Kotlin
+   module reads it as a stream, without unpacking it to disk, and takes the newest key of a paired Band 11
+   together with its device id (`did`).
+2. **Band.** The module looks the band up among the phone's paired Bluetooth devices. It does not scan
+   and never creates or removes a pairing.
+3. **Session.** Both sides prove the key to each other; a wrong or outdated key is noticed before the
+   phone answers the band's challenge. The key itself is never sent.
+4. **Install.** The signed `.rpk` from the APK's assets is sent in blocks and the band installs it. When
+   the band reports a part it kept from an interrupted transfer of the same file, only the rest is sent.
+5. **Close.** During the install the normal link stays closed, also for a trip started meanwhile. The
+   connection is closed at once, also on failure, so that Mi Fitness can take it back.
+
+Rules:
+
+- The key stays inside the Kotlin module, in memory only. It is never written to disk, logged, sent
+  anywhere or handed to JavaScript, and it is dropped when the user leaves the install screen. Only the
+  `did`, an identifier and not a key, is saved: the normal link needs it on a global Band 11. The app's
+  data is excluded from the phone's backup (`allowBackup`).
+- The installer sends no pairing, unpairing, reset or firmware commands. Unpairing is never asked of
+  the user either, because it can change the key.
+- The band accepts one connection at a time. If Mi Fitness holds it, the app explains step by step how
+  to free it, starting with a plain retry. After such a failure BandMap does not connect to the band by
+  itself at its next start, because that would start Mi Fitness.
+- The protocol is not published by Xiaomi. A firmware update can break the installer; installing with
+  AstroBox stays documented as the way around it.
+- The release workflow builds and signs the `.rpk` first, puts it into the APK, and refuses to publish
+  when the bundled copy differs from the published one or the two certificates differ.
+
+**Status (1.6.0): not yet tried on a real band.** Not known either: whether force-stopping Mi Fitness
+always frees the band on Xiaomi phones, where a system app may hold the connection.
 
 ## Data sources
 

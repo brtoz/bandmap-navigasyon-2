@@ -30,4 +30,6 @@ android {
 
 dependencies {
   implementation files(sdkJar)
+
+  testImplementation 'junit:junit:4.13.2'
 }

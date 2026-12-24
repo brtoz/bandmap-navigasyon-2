@@ -1,8 +1,8 @@
 {
   "package": "com.bandmap.app",
   "name": "BandMap",
-  "versionName": "1.5.2",
-  "versionCode": 13,
+  "versionName": "1.6.0",
+  "versionCode": 14,
   "minPlatformVersion": 1200,
   "minAPILevel": 1,
   "icon": "/common/logo.png",

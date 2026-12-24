@@ -30,6 +30,21 @@ test('adds the key to a search and passes only known parameters', async () => {
   assert.deepEqual(counted, [{ key: '1.2.3.4', delta: 1 }]);
 });
 
+test('counts all addresses of one IPv6 network together', async () => {
+  const { counted, call } = setup();
+  const key = async (ip) => {
+    await call('/v1/geocode/autocomplete?text=a', { headers: { 'CF-Connecting-IP': ip } });
+    return counted.at(-1).key;
+  };
+  for (const ip of ['2001:db8:0:12::1', '2001:0DB8:0000:0012:ffff:1:2:3', '2001:db8::12:a:b:c:d']) assert.equal(await key(ip), '2001:db8:0:12::/64');
+  assert.equal(await key('2001:db8:0:13::1'), '2001:db8:0:13::/64');
+  assert.equal(await key('2001:db8::1'), '2001:db8:0:0::/64');
+  assert.equal(await key('::1'), '0:0:0:0::/64');
+  assert.equal(await key('fe80::'), 'fe80:0:0:0::/64');
+  assert.equal(await key('::ffff:1.2.3.4'), '1.2.3.4');
+  assert.equal(await key('1.2.3.4'), '1.2.3.4');
+});
+
 test('reverse geocoding needs a real position', async () => {
   const { sent, call } = setup();
   assert.equal((await call('/v1/geocode/reverse?lat=41&lon=29&limit=1')).status, 200);

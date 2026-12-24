@@ -109,6 +109,49 @@ describe('GeoapifySpeedLimits', () => {
     expect(outcomes).toEqual([]);
   });
 
+  const busy = (statuses: number[], waits: number[]) =>
+    new GeoapifySpeedLimits({
+      baseUrl: 'https://g.example', throttle: new Throttle(0), sleep: async (ms) => void waits.push(ms),
+      fetchImpl: (async () => {
+        const status = statuses.shift()!;
+        return { ok: status === 200, status, json: async () => matched } as Response;
+      }) as unknown as typeof fetch,
+    });
+  const threeParts = () => {
+    const geometry = Array.from({ length: 2500 }, (_, i) => ({ lat: 38 + i * 1e-4, lng: 30 }));
+    return { ...route, geometry, cumulative: geometry.map((_, i) => i * 11.12), distance: 2499 * 11.12 };
+  };
+
+  it('waits out a limit on requests a minute and goes on with the route', async () => {
+    const statuses = [200, 429, 200, 200];
+    const waits: number[] = [];
+    let parts = 0;
+    await busy(statuses, waits).estimate(threeParts(), () => (parts += 1));
+    expect(waits).toEqual([3000]);
+    expect(parts).toBe(3);
+    expect(statuses).toEqual([]);
+  });
+
+  it('gives up on the whole route when it is still refused after the last wait', async () => {
+    const statuses = [200, 429, 429, 429, 429, 429, 200];
+    const waits: number[] = [];
+    await expect(busy(statuses, waits).estimate(threeParts(), () => {})).rejects.toMatchObject({ kind: 'bad_response' });
+    expect(waits).toEqual([3000, 10_000, 30_000, 60_000]);
+    // The third part is not asked for.
+    expect(statuses).toEqual([200]);
+  });
+
+  it('stops waiting for a route that is no longer driven', async () => {
+    const abort = new AbortController();
+    const statuses = [429, 200];
+    const limits = new GeoapifySpeedLimits({
+      baseUrl: 'https://g.example', throttle: new Throttle(0), sleep: async () => abort.abort(),
+      fetchImpl: (async () => ({ ok: false, status: statuses.shift()! })) as unknown as typeof fetch,
+    });
+    await expect(limits.estimate(route, () => {}, abort.signal)).rejects.toMatchObject({ name: 'AbortError' });
+    expect(statuses).toEqual([200]);
+  });
+
   it('sends no key when the proxy adds it', async () => {
     const urls: string[] = [];
     const limits = new GeoapifySpeedLimits({

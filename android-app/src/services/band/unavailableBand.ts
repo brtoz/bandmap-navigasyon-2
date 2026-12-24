@@ -17,6 +17,7 @@ export class UnavailableBand implements BandConnectionManager {
   }
   async connect() {}
   async disconnect() {}
+  async hold() {}
   async launchBandApp() {}
   async sendNavigation() {
     return false;

@@ -28,6 +28,23 @@ function common(params, out) {
   out.set('format', 'json');
 }
 
+/**
+ * What one caller is counted by. An IPv6 user usually has a whole /64 (the first four groups) and
+ * could otherwise get a fresh allowance with every address in it.
+ */
+function clientKey(address) {
+  if (!address.includes(':')) return address;
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(address);
+  if (mapped) return mapped[1];
+  const [head, tail] = address.split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  // "::" stands for as many zero groups as are missing.
+  const zeros = tail === undefined ? 0 : Math.max(0, 8 - left.length - right.length);
+  const groups = [...left, ...Array(zeros).fill('0'), ...right].slice(0, 4);
+  return `${groups.map((g) => (parseInt(g, 16) || 0).toString(16)).join(':')}::/64`;
+}
+
 /** Each returns { path, params, body?, credits }, or null when the request is not one the app makes. */
 const ROUTES = {
   'GET /v1/geocode/autocomplete': (params) => {
@@ -85,7 +102,7 @@ export default {
     const wanted = route(url.searchParams, body);
     if (!wanted) return json(400, { error: 'bad request' });
 
-    const client = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+    const client = clientKey(request.headers.get('CF-Connecting-IP') ?? 'unknown');
     const { success } = await env.PER_CLIENT.limit({ key: client, delta: wanted.credits });
     if (!success) return json(429, { error: 'too many requests' });
 

@@ -81,6 +81,8 @@ export interface BandUpdateOptions {
 
 /** Fixes come about once a second, some a little early: those must not wait for the next one. */
 const EARLY = 0.7;
+/** Without a new fix for this long, nobody knows how the traveller moves: the map stands still. */
+const REPEAT_S = 2.5;
 /** About how long a message takes to appear on the band. An assumption: the band cannot report it. */
 const TRANSIT_S = 0.4;
 
@@ -94,7 +96,7 @@ export class BandUpdatePolicy {
   private lastKey = '';
   private lastSentAt = -Infinity;
   private scale: number | undefined;
-  private last: { routeId: string; along: number; at: number } | null = null;
+  private last: { routeId: string; along: number; at: number; state: NavigationState; pace: number } | null = null;
 
   constructor(private options: BandUpdateOptions) {}
 
@@ -107,11 +109,16 @@ export class BandUpdatePolicy {
   /** Metres a second along the route, from the last two fixes; the smoothed speed lags behind. */
   private pace(route: NavigationRoute, along: number, state: NavigationState, now: number): number {
     const last = this.last;
-    this.last = { routeId: route.id, along, at: now };
-    if (state.status !== 'navigating') return 0;
+    // The same state again is a repeat without a new fix, not a traveller who has stopped.
+    if (last && last.state === state) return (now - last.at) / 1000 > REPEAT_S ? 0 : last.pace;
     const seconds = last && last.routeId === route.id ? (now - last.at) / 1000 : 0;
-    if (!last || seconds < 0.1 || seconds > 5) return state.speed.kmh / 3.6;
-    return Math.max(0, Math.min(60, (along - last.along) / seconds));
+    let pace = 0;
+    if (state.status === 'navigating') {
+      if (!last || seconds < 0.1 || seconds > 5) pace = state.speed.kmh / 3.6;
+      else pace = Math.max(0, Math.min(60, (along - last.along) / seconds));
+    }
+    this.last = { routeId: route.id, along, at: now, state, pace };
+    return pace;
   }
 
   next(

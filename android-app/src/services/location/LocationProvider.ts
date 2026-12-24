@@ -1,6 +1,7 @@
 import type { LocationData } from '@/types';
 
-export type LocationPermission = 'granted' | 'denied' | 'blocked';
+/** 'coarse' is approximate location only; 'blocked' means the system will not ask again. */
+export type LocationPermission = 'granted' | 'coarse' | 'denied' | 'blocked';
 
 export interface LocationSubscription {
   remove(): void;
@@ -8,9 +9,11 @@ export interface LocationSubscription {
 
 /** A source of position fixes: the phone's GPS, or a simulated trip. */
 export interface LocationProvider {
-  /** Asks the user when needed. 'blocked' means the system will not ask again. */
+  /** The permission as it is now, without asking the user. */
+  checkPermission(): Promise<LocationPermission>;
+  /** Asks the user when needed. */
   requestPermission(): Promise<LocationPermission>;
-  /** One fix, or null when none can be obtained. */
-  getCurrent(): Promise<LocationData | null>;
+  /** One fix, or null when none can be obtained. `mayPrompt` allows a dialog to turn location on. */
+  getCurrent(mayPrompt: boolean): Promise<LocationData | null>;
   watch(onFix: (fix: LocationData) => void, onError: (message: string) => void): Promise<LocationSubscription>;
 }

@@ -2,6 +2,9 @@
 
 Date: 2026-12-20. Target: Xiaomi Smart Band 11 + Android.
 
+> This is the report as written before anything had run on a band. What was found later is in the
+> addenda at the end; where they differ, the addenda are right.
+
 ## Verdict
 
 **Text navigation on the Band 11 is feasible on paper and every software piece now builds, but it
@@ -258,3 +261,21 @@ Other things the same code shows:
 - Packets from the band app (acknowledgements) are dropped by Mi Fitness when the feature is
   missing, so such a band would be display-only, with no answers back to the phone.
 - R8 must not shrink the SDK: a release build had kept only 30 of its 57 classes.
+
+## Addendum, 2026-12-24: what changed since
+
+- **A2 answered:** messages from the phone reach the band on a Band 11 (phone → band only on a global one).
+- **A5 answered for Turkish:** the band's font draws the Turkish letters. Vietnamese was not looked at.
+- **A11 answered:** a sideways swipe leaves the app; the system does it.
+- **Map mode did not need pictures.** The band draws the route itself from plain elements (rows of
+  dots and boxes) placed by numbers in the message. Sections 5 and 6 describe the picture route, which
+  was not built.
+- **Installing without AstroBox (section 4, R2).** Since version 1.6.0 BandMap can install its band app
+  itself, over a direct Bluetooth connection. This is the direct route that section 6 advised against,
+  now limited to installing: navigation still goes through Mi Fitness. The objections were answered
+  this way: the user exports the log and picks it, the key stays in the phone's memory and is not
+  stored, no Xiaomi sign-in is needed, and the connection lasts only as long as the install. The
+  dependence on an unpublished protocol remains. **It has not been tried on a real band yet**;
+  AstroBox stays the documented fallback.
+- Pairing does not have to be removed for it, and should not be: pairing again can give the band a new key.
+- Still open: A4 (vibration), A6 (keep-screen-on), A7 (background).

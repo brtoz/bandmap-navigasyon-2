@@ -14,6 +14,11 @@ export interface BandConnectionManager {
   subscribe(listener: (connection: BandConnection) => void): () => void;
   connect(): Promise<void>;
   disconnect(): Promise<void>;
+  /**
+   * While on, the link stays closed and `connect` does nothing. For an install, which needs the
+   * band for itself: a trip or the band screen must not wake Mi Fitness up meanwhile.
+   */
+  hold(on: boolean): Promise<void>;
   /** Opens the band app, when the transport can. */
   launchBandApp(): Promise<void>;
   /** Resolves true when the message was handed to the transport. Never throws. */

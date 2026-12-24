@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,18 +9,34 @@ import { Chip, IconButton, ModeSelector, PrimaryButton, SwitchRow } from '@/comp
 import { MAP } from '@/config';
 import { planRoute } from '@/features/navigation/routePlanner';
 import { navigationSession } from '@/features/navigation/session';
-import { useDeviceLocation } from '@/hooks/useDeviceLocation';
+import { LOCATION_ACTION, LOCATION_MESSAGE, useDeviceLocation } from '@/hooks/useDeviceLocation';
 import { t } from '@/i18n';
+import { deviceLocation } from '@/services';
 import { useNavigation } from '@/store/navigationStore';
 import { useSettings } from '@/store/settingsStore';
 import { colors, radius, spacing } from '@/theme';
+import type { NavigationRoute } from '@/types';
 import { formatDistance, formatDuration } from '@/utils/format';
 
-const SHEET_HEIGHT = 330;
+const SHEET_HEIGHT = 380;
+
+/** Starts the trip unless precise location is missing. `wanted` turns false when the user leaves. */
+async function startTrip(route: NavigationRoute, simulate: boolean, wanted: () => boolean): Promise<'started' | 'permission' | 'failed'> {
+  try {
+    if (!simulate && (await deviceLocation.checkPermission()) !== 'granted') return 'permission';
+    if (!wanted()) return 'failed';
+    await navigationSession.start(route, simulate);
+    return 'started';
+  } catch {
+    // For example, location was switched off and the user declined to turn it on.
+    if (wanted()) navigationSession.stop();
+    return 'failed';
+  }
+}
 
 export default function RoutePreviewScreen() {
   const insets = useSafeAreaInsets();
-  const { location, status: locationStatus, refresh } = useDeviceLocation();
+  const { location, status: locationStatus, refresh, resolve } = useDeviceLocation();
   const destination = useNavigation((s) => s.destination);
   const routes = useNavigation((s) => s.routes);
   const selected = useNavigation((s) => s.selectedRoute);
@@ -30,6 +46,19 @@ export default function RoutePreviewScreen() {
   const setMode = useSettings((s) => s.setMode);
   const simulate = useSettings((s) => s.simulate);
   const setSimulate = useSettings((s) => s.setSimulate);
+
+  const [starting, setStarting] = useState(false);
+  const [startFailed, setStartFailed] = useState(false);
+  const pendingStart = useRef(false);
+  // Leaving while the trip is still starting must not leave it running unseen.
+  useEffect(
+    () => () => {
+      if (!pendingStart.current) return;
+      pendingStart.current = false;
+      navigationSession.stop();
+    },
+    [],
+  );
 
   // Round the origin so GPS jitter while standing still does not trigger a new request.
   const originLat = location ? Math.round(location.lat * 2000) / 2000 : null;
@@ -59,16 +88,32 @@ export default function RoutePreviewScreen() {
   }
 
   const start = async () => {
-    if (!route) return;
-    useSettings.getState().addRecent(destination);
-    await navigationSession.start(route, simulate);
-    router.replace('/navigate');
+    if (!route || pendingStart.current) return;
+    pendingStart.current = true;
+    setStarting(true);
+    setStartFailed(false);
+    const result = await startTrip(route, simulate, () => pendingStart.current);
+    // The user went back meanwhile.
+    if (!pendingStart.current) return;
+    pendingStart.current = false;
+    if (result === 'started') {
+      useSettings.getState().addRecent(destination);
+      router.replace('/navigate');
+      return;
+    }
+    setStarting(false);
+    if (result === 'permission') void refresh();
+    else setStartFailed(true);
   };
 
   const retry = () => {
-    if (!location) return void refresh();
+    if (!location) return;
     void planRoute({ lat: location.lat, lng: location.lng }, destination.location, mode);
   };
+
+  // A simulated trip needs only a starting point; a real one needs precise location.
+  const locationProblem =
+    locationStatus === 'ready' || locationStatus === 'locating' || (location && (simulate || locationStatus === 'unavailable')) ? null : locationStatus;
 
   return (
     <View style={styles.screen}>
@@ -85,9 +130,7 @@ export default function RoutePreviewScreen() {
         <ModeSelector value={mode} onChange={setMode} />
 
         {!location && locationStatus !== 'ready' ? (
-          <Text style={styles.message}>
-            {t(locationStatus === 'locating' ? 'locating' : locationStatus === 'blocked' ? 'locationBlocked' : locationStatus === 'denied' ? 'locationDenied' : 'locationUnavailable')}
-          </Text>
+          <Text style={styles.message}>{t(LOCATION_MESSAGE[locationStatus])}</Text>
         ) : routeStatus === 'loading' || routeStatus === 'idle' ? (
           <View style={styles.loading}>
             <ActivityIndicator color={colors.accent} />
@@ -118,10 +161,20 @@ export default function RoutePreviewScreen() {
 
         <SwitchRow label={t('simulate')} hint={t('simulateHint')} value={simulate} onChange={setSimulate} />
 
-        {routeStatus === 'error' || (!location && locationStatus !== 'locating' && locationStatus !== 'blocked') ? (
-          <PrimaryButton label={locationStatus === 'denied' ? t('allowLocation') : t('retry')} onPress={retry} />
+        {startFailed ? (
+          <Text style={[styles.note, { color: colors.danger }]}>{t('locationUnavailable')}</Text>
+        ) : location && locationProblem ? (
+          <Text style={styles.note}>{t(LOCATION_MESSAGE[locationProblem])}</Text>
         ) : (
-          <PrimaryButton label={t('start')} icon="navigation" disabled={!route || routeStatus !== 'ready'} onPress={() => void start()} />
+          <Text style={styles.note}>{t('screenOnlyNote')}</Text>
+        )}
+
+        {locationProblem ? (
+          <PrimaryButton label={t(LOCATION_ACTION[locationProblem])} onPress={() => void resolve()} />
+        ) : routeStatus === 'error' ? (
+          <PrimaryButton label={t('retry')} onPress={retry} />
+        ) : (
+          <PrimaryButton label={t('start')} icon="navigation" disabled={starting || !route || routeStatus !== 'ready'} onPress={() => void start()} />
         )}
       </View>
     </View>
@@ -140,6 +193,7 @@ const styles = StyleSheet.create({
   },
   loading: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 44 },
   message: { color: colors.textMuted, fontSize: 15, minHeight: 44, textAlignVertical: 'center' },
+  note: { color: colors.textMuted, fontSize: 13 },
   summary: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.md },
   duration: { color: colors.text, fontSize: 30, fontWeight: '800' },
   distance: { color: colors.textMuted, fontSize: 18, fontWeight: '600' },

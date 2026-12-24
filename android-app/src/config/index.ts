@@ -1,7 +1,7 @@
 import type { BandDisplaySettings, MapConfiguration, MapSettings, NavigationSettings, TravelMode } from '@/types';
 
 /** Sent with every request to OpenStreetMap-based services, as their usage policies require. */
-export const USER_AGENT = 'BandMap/1.5 (Android navigation companion; https://github.com/brtoz/mi-bandmap)';
+export const USER_AGENT = 'BandMap/1.6 (Android navigation companion; https://github.com/brtoz/mi-bandmap)';
 
 /**
  * Map data. OpenFreeMap serves OpenStreetMap vector tiles (OpenMapTiles schema) and label fonts

@@ -12,6 +12,10 @@ export class SimulatedLocationProvider implements LocationProvider {
     private timeScale = 1,
   ) {}
 
+  async checkPermission(): Promise<LocationPermission> {
+    return 'granted';
+  }
+
   async requestPermission(): Promise<LocationPermission> {
     return 'granted';
   }

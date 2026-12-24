@@ -114,12 +114,15 @@ export interface GeoapifyLimitsOptions {
 const POINTS_PER_REQUEST = 1000;
 /** At most 100 credits a route, so one very long trip cannot use up the day's 3000. */
 const MAX_REQUESTS = 10;
-/** Waits before asking again after a lost connection. */
+/** Waits before asking again after a lost connection or too many requests a minute. */
 const RETRY_MS = [3000, 10_000, 30_000, 60_000];
-/** Key refused, or the day's allowance used up: asking again would not help. */
-const REFUSED = new Set([401, 403, 429]);
+/** Key refused: asking again would not help. */
+const REFUSED = new Set([401, 403]);
+/** Usually a limit that is over within a minute, but also a day's allowance that is used up. */
+const TOO_MANY = 429;
 
 class RefusedError extends RoutingError {}
+class TooManyError extends RoutingError {}
 
 /**
  * Geoapify Map Matching: the roads under the route's own shape with their speed limit. The
@@ -160,7 +163,13 @@ export class GeoapifySpeedLimits implements SpeedLimitEstimator {
         return await this.post(body, signal);
       } catch (e) {
         if (isAbort(e) || e instanceof RefusedError) throw e;
-        if (!(e instanceof RoutingError) || e.kind !== 'network' || attempt >= RETRY_MS.length) return null;
+        const tooMany = e instanceof TooManyError;
+        if (!tooMany && !(e instanceof RoutingError && e.kind === 'network')) return null;
+        if (attempt >= RETRY_MS.length) {
+          // Still refused after the minute is over: the other parts would fare no better.
+          if (tooMany) throw new RefusedError(e.message, 'bad_response');
+          return null;
+        }
         await sleep(RETRY_MS[attempt]);
         if (signal?.aborted) throw abortError();
       }
@@ -179,6 +188,7 @@ export class GeoapifySpeedLimits implements SpeedLimitEstimator {
             body: JSON.stringify(body),
           });
           if (REFUSED.has(response.status)) throw new RefusedError(`The speed limit service refused the request (${response.status})`, 'bad_response');
+          if (response.status === TOO_MANY) throw new TooManyError('The speed limit service is asked too often (429)', 'bad_response');
           if (!response.ok) throw new RoutingError(`The speed limit service answered with status ${response.status}`, 'bad_response');
           return (await response.json()) as GeoapifyMatchResponse;
         });

@@ -73,7 +73,7 @@ import interconnect from '@system.interconnect'
 import vibrator from '@system.vibrator'
 import brightness from '@system.brightness'
 
-const VERSION = '1.5.2'
+const VERSION = '1.6.0'
 
 const ARROWS = {
   depart: '/common/img/m_straight.png',
@@ -92,6 +92,9 @@ const ARROWS = {
 const BAR_WIDTH = 110
 // The phone repeats its last message every 10 s. Two missed heartbeats mean the link is gone.
 const LINK_TIMEOUT_MS = 25000
+// The screen is kept on until this long after the last message or touch. Not only during a trip:
+// the band app is opened first and then waits for the phone.
+const AWAKE_MS = 120000
 
 // Map card geometry; must match BAND_MAP in the phone app (src/navigation-engine/bandMap.ts).
 const MAP_W = 212
@@ -121,8 +124,8 @@ const GLIDE_MAX_MS = 1600
 
 // The few words the band shows by itself, in the language the phone asks for.
 const WORDS = {
-  en: { ready: 'Ready', hint: 'Start a route on the phone', lost: 'Not connected', min: 'min', nomap: 'No map yet', off: 'Off route', kmh: 'km/h', decimal: '.' },
-  tr: { ready: 'Hazır', hint: 'Telefonda rota başlatın', lost: 'Bağlantı yok', min: 'dk', nomap: 'Harita bekleniyor', off: 'Rota dışı', kmh: 'km/sa', decimal: ',' }
+  en: { ready: 'Ready', hint: 'Start a route on the phone', lost: 'Not connected', look: 'Check the phone', arrived: 'Arrived', min: 'min', nomap: 'No map yet', off: 'Off route', kmh: 'km/h', decimal: '.' },
+  tr: { ready: 'Hazır', hint: 'Telefonda rota başlatın', lost: 'Bağlantı yok', look: 'Telefona bakın', arrived: 'Vardınız', min: 'dk', nomap: 'Harita bekleniyor', off: 'Rota dışı', kmh: 'km/sa', decimal: ',' }
 }
 
 // Metric only. The decimal mark follows the language: "2,4 km" in Turkish, "2.4 km" in English.
@@ -272,6 +275,12 @@ export default {
     this.lastRxAt = 0
     this.navigating = false
     this.linked = false
+    // The link went away during a trip, and no instruction has come since.
+    this.lost = false
+    this.arrived = false
+    this.shown = false
+    this.awake = false
+    this.lastActiveAt = 0
     this.words = WORDS.tr
     this.tripText = ''
     this.etaText = ''
@@ -290,20 +299,24 @@ export default {
   },
 
   onShow() {
-    try { brightness.setKeepScreenOn({ keepScreenOn: true }) } catch (e) {}
+    this.shown = true
+    this.stayAwake()
     this.tick()
-    this.watchdog = setInterval(() => { this.tick(); this.checkLink() }, 5000)
+    this.checkLink()
+    this.watchdog = setInterval(() => { this.tick(); this.checkLink(); this.checkAwake() }, 5000)
     this.glideTimer = setInterval(() => this.moveMap(), GLIDE_TICK_MS)
   },
 
   onHide() {
-    try { brightness.setKeepScreenOn({ keepScreenOn: false }) } catch (e) {}
+    this.shown = false
+    this.keepScreenOn(false)
     clearInterval(this.watchdog)
     clearInterval(this.glideTimer)
   },
 
   onDestroy() {
-    try { brightness.setKeepScreenOn({ keepScreenOn: false }) } catch (e) {}
+    this.shown = false
+    this.keepScreenOn(false)
     clearInterval(this.watchdog)
     clearInterval(this.glideTimer)
     if (this.conn) {
@@ -340,10 +353,52 @@ export default {
     })
   },
 
-  /** The line under the cards: trip time when all is well, a red notice when the phone is gone. */
+  keepScreenOn(on) {
+    if (this.awake === on) return
+    this.awake = on
+    try { brightness.setKeepScreenOn({ keepScreenOn: on }) } catch (e) {}
+  },
+
+  /** Called when something happens: the screen stays on for another AWAKE_MS. */
+  stayAwake() {
+    this.lastActiveAt = Date.now()
+    if (this.shown) this.keepScreenOn(true)
+  },
+
+  checkAwake() {
+    if (this.awake && Date.now() - this.lastActiveAt > AWAKE_MS) this.keepScreenOn(false)
+  },
+
+  /** The line under the cards: trip time when all is well, a notice when the phone is gone. */
   setLinked(linked) {
     this.linked = linked
+    if (!linked && this.navigating && !this.arrived) this.showLost()
     this.showTripLine()
+  },
+
+  /**
+   * During a trip an old instruction must not look like a current one, so it is taken off the
+   * screen. The next message from the phone sets every part of it again.
+   */
+  showLost() {
+    if (this.lost) return
+    this.lost = true
+    this.cardCls = 'lost'
+    // Not the logo: it holds a left arrow.
+    this.arrowSrc = '/common/img/m_lost.png'
+    this.setDistance('')
+    this.setStreet(this.words.lost)
+    this.limitText = ''
+    this.speedText = ''
+    this.footText = ''
+    this.clearMap()
+    this.showMapNote()
+  },
+
+  /** The words in the middle of the map view while there is no map. */
+  showMapNote() {
+    const text = this.lost ? '' : this.arrived ? this.words.arrived : this.words.nomap
+    if (this.noMapText !== text) this.noMapText = text
   },
 
   /** The time of day at the top of both views. */
@@ -384,7 +439,11 @@ export default {
 
   showTripLine() {
     let text, cls
-    if (!this.linked) {
+    if (this.lost) {
+      // The street line already says that the link is gone.
+      text = this.words.look
+      cls = 'bad'
+    } else if (!this.linked) {
       text = this.words.lost
       cls = 'bad'
     } else if (this.navigating) {
@@ -398,12 +457,14 @@ export default {
     if (this.remainText !== text) this.remainText = text
     if (this.remainCls !== cls) this.remainCls = cls
     // The map view's panel has room for one short line: time left and arrival time.
-    const line = this.linked && this.navigating && this.etaText ? text + ' · ' + this.etaText : text
+    // On arrival there is no time left, only the time of day.
+    const line = [text, cls === 'trip' ? this.etaText : ''].filter(Boolean).join(' · ')
     if (this.tripLine !== line) this.tripLine = line
   },
 
   checkLink() {
-    if (this.navigating && this.linked && Date.now() - this.lastRxAt > LINK_TIMEOUT_MS) this.setLinked(false)
+    // After the arrival there is no instruction left that could be out of date.
+    if (this.navigating && this.linked && !this.arrived && Date.now() - this.lastRxAt > LINK_TIMEOUT_MS) this.setLinked(false)
   },
 
   // The phone sends UTF-8 JSON; Xiaomi documents onmessage's data as a String. An already
@@ -415,10 +476,12 @@ export default {
     }
     if (!msg || typeof msg !== 'object') return
     this.lastRxAt = Date.now()
+    // The phone repeats the arrival until the trip is closed there; that is no reason to stay lit.
+    if (!(this.arrived && msg.m === 'arrive')) this.stayAwake()
     this.linked = true
     if (msg.l && WORDS[msg.l] && this.words !== WORDS[msg.l]) {
       this.words = WORDS[msg.l]
-      this.noMapText = this.words.nomap
+      this.showMapNote()
       this.unitText = this.words.kmh
     }
     if (msg.t === 'stop') {
@@ -427,6 +490,10 @@ export default {
     }
     if (msg.t !== 'nav') return
     this.navigating = true
+    this.lost = false
+    // The phone leaves out the time left only when the destination is reached.
+    this.arrived = msg.m === 'arrive' && typeof msg.dur !== 'number'
+    this.showMapNote()
     const cls = msg.o ? 'warn' : 'go'
     if (this.cardCls !== cls) this.cardCls = cls
     const arrow = ARROWS[msg.m] || ARROWS.straight
@@ -485,6 +552,9 @@ export default {
 
   showIdle() {
     this.navigating = false
+    this.lost = false
+    this.arrived = false
+    this.showMapNote()
     this.cardCls = 'idle'
     this.arrowSrc = '/common/logo.png'
     this.setDistance('')
@@ -517,6 +587,7 @@ export default {
     const now = Date.now()
     if (now - this.lastToggleAt < 400) return
     this.lastToggleAt = now
+    this.stayAwake()
     this.mapMode = !this.mapMode
   },
 
@@ -676,6 +747,7 @@ export default {
 .go { background-color: #0b8043; }
 .idle { background-color: #2a3038; }
 .warn { background-color: #a15c00; }
+.lost { background-color: #8c1d18; }
 .panelrow {
   margin-top: 4px;
   width: 208px;

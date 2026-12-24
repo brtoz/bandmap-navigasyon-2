@@ -1,12 +1,15 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { InstallBandApp } from '@/components/band/InstallBandApp';
 import { Card, Icon, IconButton, PrimaryButton } from '@/components/ui';
 import { BAND_LABEL, useBandConnection } from '@/hooks/useBandConnection';
 import { language, t } from '@/i18n';
 import { band } from '@/services';
+import { useInstallFlow } from '@/services/band/installer';
+import { useBandApp } from '@/store/bandAppStore';
 import { useSettings } from '@/store/settingsStore';
 import { colors, radius, spacing } from '@/theme';
 import { formatClock } from '@/utils/format';
@@ -18,6 +21,8 @@ export default function BandScreen() {
   const connection = useBandConnection();
   const [test, setTest] = useState<TestResult>('none');
   const [lastReply, setLastReply] = useState<string | null>(null);
+  const [manual, setManual] = useState(false);
+  const installing = useInstallFlow().phase === 'installing';
   const deviceId = useSettings((s) => s.bandDeviceId);
   const setDeviceId = useSettings((s) => s.setBandDeviceId);
 
@@ -27,7 +32,14 @@ export default function BandScreen() {
   );
 
   const connected = connection.status === 'connected';
-  const busy = connection.status === 'connecting';
+  // Connecting goes through Mi Fitness, which would take the link away from a running install.
+  const busy = connection.status === 'connecting' || installing;
+
+  const connect = () => {
+    // The user wants the normal link again, so it may also be set up when the app starts.
+    useBandApp.setState({ leaveLinkFree: false });
+    void band.connect();
+  };
 
   const sendTest = async () => {
     setTest('sending');
@@ -63,23 +75,46 @@ export default function BandScreen() {
 
       {connection.status === 'unsupported' ? null : (
         <>
-          <PrimaryButton label={t(connected ? 'bandReconnect' : 'bandConnect')} icon="watch" disabled={busy} onPress={() => void band.connect()} />
-          <PrimaryButton label={t('bandOpenApp')} icon="play" disabled={!connected} onPress={() => void band.launchBandApp()} />
-          <PrimaryButton label={t('bandSendTest')} icon="navigation" disabled={!connected || test === 'sending'} onPress={() => void sendTest()} />
+          <PrimaryButton label={t(connected ? 'bandReconnect' : 'bandConnect')} icon="watch" disabled={busy} onPress={connect} />
+          <PrimaryButton label={t('bandOpenApp')} icon="play" disabled={!connected || installing} onPress={() => void band.launchBandApp()} />
+          <PrimaryButton label={t('bandSendTest')} icon="navigation" disabled={!connected || installing || test === 'sending'} onPress={() => void sendTest()} />
           {test === 'sent' ? <Text style={styles.ok}>{t('bandTestSent')}</Text> : null}
           {test === 'failed' ? <Text style={styles.bad}>{t('bandTestFailed')}</Text> : null}
+        </>
+      )}
+
+      <InstallBandApp bandAppMissing={connection.status === 'app_missing'} />
+
+      {connection.status === 'unsupported' ? null : (
+        <>
           <Card style={{ gap: spacing.sm }}>
-            <Text style={styles.statusText}>{t('bandDeviceId')}</Text>
-            <TextInput
-              value={deviceId}
-              onChangeText={setDeviceId}
-              autoCapitalize="none"
-              autoCorrect={false}
-              placeholder={t('bandDeviceIdPlaceholder')}
-              placeholderTextColor={colors.textMuted}
-              style={styles.input}
-            />
-            <Text style={styles.detail}>{t('bandDeviceIdHint')}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: manual }}
+              onPress={() => setManual(!manual)}
+              style={({ pressed }) => [styles.toggle, pressed && { opacity: 0.7 }]}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.statusText}>{t('bandDeviceId')}</Text>
+                <Text style={styles.detail}>{deviceId.trim() ? t('bandDeviceIdSaved', { id: deviceId.trim() }) : t('bandDeviceIdNone')}</Text>
+              </View>
+              <Text style={styles.detail}>{t(manual ? 'bandDeviceIdHide' : 'bandDeviceIdManual')}</Text>
+              <Icon name={manual ? 'chevron-up' : 'chevron-down'} color={colors.textMuted} />
+            </Pressable>
+            {manual ? (
+              <>
+                <TextInput
+                  value={deviceId}
+                  onChangeText={setDeviceId}
+                  accessibilityLabel={t('bandDeviceId')}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  placeholder={t('bandDeviceIdPlaceholder')}
+                  placeholderTextColor={colors.textMuted}
+                  style={styles.input}
+                />
+                <Text style={styles.detail}>{t('bandDeviceIdHint')}</Text>
+              </>
+            ) : null}
           </Card>
           <Card>
             <Text style={styles.detail}>{t('bandLastReply')}</Text>
@@ -103,5 +138,6 @@ const styles = StyleSheet.create({
   ok: { color: colors.success, fontSize: 14 },
   bad: { color: colors.danger, fontSize: 14 },
   hint: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 48 },
   input: { minHeight: 48, borderRadius: radius.md, backgroundColor: colors.surfaceRaised, color: colors.text, fontSize: 16, paddingHorizontal: spacing.md },
 });

@@ -3,6 +3,13 @@ name: APK ve RPK üret
 # Elle başlatılır (Actions → "APK ve RPK üret" → Run workflow) ve sürüm numarası ya da bu dosya
 # değişince kendiliğinden çalışır. Depo herkese açıksa sonucu Releases'ta yayımlar; README'deki
 # indirme bağlantıları son sürümü gösterir.
+#
+# Üç iş, ayrı makinelerde:
+#   rpk      bileklik uygulamasını derler ve imzalar
+#   apk      onu telefon uygulamasının içine koyar, sınar ve derler; anahtarı görmez
+#   yayimla  APK'yı imzalar, denetler ve yayımlar; dışarıdan paket kurmaz
+# İmza anahtarı böylece telefon uygulamasının yüzlerce paketiyle aynı makinede bulunmaz. Bileklik
+# derleyicisi (aiot) kendisi imzaladığı için anahtarı görmek zorundadır.
 on:
   workflow_dispatch:
   push:
@@ -13,30 +20,67 @@ on:
       - .github/workflows/build.yml
 
 permissions:
-  contents: write # Release oluşturmak için
+  contents: read
 
 concurrency:
   group: build
-  cancel-in-progress: true
+  # Yarıda kesilen yayın eksik dosyalı bir taslak bırakır.
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # İki uygulamanın da taşıması gereken sertifikanın SHA-256 özeti. Gizli değildir. Başka anahtarla
+  # imzalanan bir APK, telefondaki uygulamanın üzerine kurulamaz.
+  CERT_SHA256: afb04a84487cae6e56b2936fa4018bd4e5e76302b021ccd91ee792f373761e11
 
 jobs:
-  build:
+  rpk:
+    name: Bileklik uygulaması
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.surum.outputs.version }}
+      sha256: ${{ steps.ozet.outputs.sha256 }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      # Başlatma anındaki bilgi, görünürlük yeni değiştiyse eski olabilir; o yüzden şimdi sorulur.
-      - name: Depo herkese açık mı
-        id: depo
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Sürüm numaraları aynı mı
+        id: surum
         run: |
-          PRIVATE="$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)"
-          echo "private=$PRIVATE" | tee -a "$GITHUB_OUTPUT"
-          if [ "$PRIVATE" != "false" ]; then
-            echo "::warning::Depo özel: sürüm yayımlanmayacak, dosyalar yalnızca Artifacts içinde kalacak."
+          APP="$(node -p "require('./android-app/app.json').expo.version")"
+          BAND="$(node -p "require('./band-app/src/manifest.json').versionName")"
+          PAGE="$(sed -n "s/^const VERSION = '\(.*\)'.*/\1/p" band-app/src/pages/index/index.ux)"
+          echo "app.json: $APP, manifest.json: $BAND, index.ux: $PAGE"
+          if [ "$APP" != "$BAND" ] || [ "$APP" != "$PAGE" ]; then
+            echo "::error::Sürüm numaraları farklı (app.json: $APP, manifest.json: $BAND, index.ux: $PAGE)."
+            exit 1
           fi
+          if ! [[ "$APP" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Sürüm numarası 1.2.3 biçiminde olmalı: $APP"
+            exit 1
+          fi
+          echo "version=$APP" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          # Önbellek başka işlerle paylaşılır; anahtarın bulunduğu iş onu kullanmaz.
+          package-manager-cache: false
+
+      - name: Bileklik uygulaması ve aracı, testler
+        run: |
+          (cd band-app && npm test)
+          (cd proxy && npm test)
+
+      # Paketlerin kurulum betikleri çalıştırılmaz; derleme onlara gerek duymaz.
+      - name: Paketler
+        working-directory: band-app
+        run: npm ci --ignore-scripts
 
       - name: İmza anahtarını hazırla
         env:
@@ -50,6 +94,7 @@ jobs:
           umask 077
           K="$RUNNER_TEMP/key.p12"
           P="$RUNNER_TEMP/key.pass"
+          trap 'rm -f "$K" "$P"' EXIT
           # Yapıştırırken araya giren boşluk ve satır sonları atılır.
           printf '%s' "$SIGNING_PASSWORD" | tr -d '[:space:]' > "$P"
           if ! printf '%s' "$SIGNING_KEY_BASE64" | tr -d '[:space:]' | base64 -d > "$K" 2>/dev/null || ! openssl asn1parse -inform DER -in "$K" > /dev/null 2>&1; then
@@ -60,102 +105,212 @@ jobs:
             echo "::error::SIGNING_PASSWORD bu anahtarın parolası değil. Yalnızca parolayı, başka hiçbir şey eklemeden yeniden yapıştırın."
             exit 1
           fi
-          # Bileklik uygulaması da aynı anahtarla imzalanır; yoksa Mi Fitness mesaj taşımaz.
+          # Bileklik uygulaması da APK ile aynı anahtarla imzalanır; yoksa Mi Fitness mesaj taşımaz.
           mkdir -p band-app/sign/debug band-app/sign/release
-          openssl pkcs12 -in "$K" -nocerts -nodes -passin "file:$P" | openssl pkcs8 -topk8 -nocrypt -out band-app/sign/debug/private.pem
           openssl pkcs12 -in "$K" -clcerts -nokeys -passin "file:$P" | openssl x509 -out band-app/sign/debug/certificate.pem
+          CERT="$(openssl x509 -in band-app/sign/debug/certificate.pem -outform DER | sha256sum | cut -d' ' -f1)"
+          if [ "$CERT" != "$CERT_SHA256" ]; then
+            echo "::error::Bu, uygulamanın imza anahtarı değil (sertifika $CERT)."
+            exit 1
+          fi
+          openssl pkcs12 -in "$K" -nocerts -nodes -passin "file:$P" | openssl pkcs8 -topk8 -nocrypt -out band-app/sign/debug/private.pem
           cp band-app/sign/debug/*.pem band-app/sign/release/
 
-      - uses: actions/setup-node@v7
+      - name: Derle (RPK)
+        working-directory: band-app
+        run: |
+          rm -rf dist
+          npx --no-install aiot build
+          mkdir -p "$RUNNER_TEMP/rpk"
+          # Birden fazla dosya çıkarsa hangisinin yayımlanacağı belirsizdir: cp o zaman hata verir.
+          cp -T dist/*.rpk "$RUNNER_TEMP/rpk/bandmap-bileklik.rpk"
+
+      # aiot, projeyi anahtarla birlikte geçici bir klasöre de kopyalar.
+      - name: Anahtarı sil
+        if: always()
+        run: rm -rf band-app/sign .temp_band-app "$RUNNER_TEMP/key.p12" "$RUNNER_TEMP/key.pass"
+
+      # Sonraki işler dosyayı bu özetle karşılaştırır.
+      - name: Özet
+        id: ozet
+        run: echo "sha256=$(sha256sum "$RUNNER_TEMP/rpk/bandmap-bileklik.rpk" | cut -d' ' -f1)" | tee -a "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ara-rpk
+          path: ${{ runner.temp }}/rpk/bandmap-bileklik.rpk
+          if-no-files-found: error
+          retention-days: 1
+
+  apk:
+    name: Telefon uygulaması
+    needs: rpk
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: |
-            android-app/package-lock.json
-            band-app/package-lock.json
+          cache-dependency-path: android-app/package-lock.json
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 21
 
-      - name: Bileklik uygulaması (RPK)
-        working-directory: band-app
-        run: |
-          npm ci
-          npx aiot build
-          ls dist/*.rpk
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ara-rpk
+          path: ${{ runner.temp }}/rpk
 
-      - name: Telefon uygulaması, denetimler
+      # Uygulama bilekliğe bu dosyayı kurar (Bileklik → Bileklik uygulamasını kur).
+      - name: Bileklik uygulamasını APK'nın içine koy
+        env:
+          RPK_SHA256: ${{ needs.rpk.outputs.sha256 }}
+        run: |
+          echo "$RPK_SHA256  $RUNNER_TEMP/rpk/bandmap-bileklik.rpk" | sha256sum -c -
+          ASSETS=android-app/modules/band-link/android/src/main/assets
+          mkdir -p "$ASSETS"
+          cp "$RUNNER_TEMP/rpk/bandmap-bileklik.rpk" "$ASSETS/bandmap-band.rpk"
+
+      - name: Denetimler
         working-directory: android-app
         run: |
           npm ci
           npm test
           npm run typecheck
 
-      - name: Telefon uygulaması (APK)
+      - name: Android projesi
         working-directory: android-app
         run: |
           modules/band-link/fetch-sdk.sh
-          npx expo prebuild --platform android --no-install --clean
-          cd android
-          ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=arm64-v8a
+          npx --no-install expo prebuild --platform android --no-install --clean
+
+      # Android eklentisi birim testlerini yalnızca debug türü için kurar.
+      - name: Bileklik modülü, Kotlin testleri
+        working-directory: android-app/android
+        run: |
+          ./gradlew --no-daemon :band-link:testDebugUnitTest -PreactNativeArchitectures=arm64-v8a
+          # Hiç test bulunmazsa Gradle hata vermez.
+          ls ../modules/band-link/android/build/test-results/testDebugUnitTest/TEST-*.xml
+
+      # Gradle dosyayı geçici bir anahtarla imzalar; asıl imza "yayimla" işinde atılır.
+      - name: Derle (APK)
+        working-directory: android-app/android
+        run: ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=arm64-v8a
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ara-apk
+          path: android-app/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  yayimla:
+    name: İmzala ve yayımla
+    needs: [rpk, apk]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # Release oluşturmak için
+    env:
+      VERSION: ${{ needs.rpk.outputs.version }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ara-rpk
+          path: ara
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ara-apk
+          path: ara
 
       - name: İmzala
+        env:
+          SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: |
           TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          VERSION="$(node -p "require('./android-app/app.json').expo.version")"
-          APK="out/bandmap-$VERSION.apk"
           mkdir -p out
-          "$TOOLS/zipalign" -p -f 4 android-app/android/app/build/outputs/apk/release/app-release.apk "$APK"
-          "$TOOLS/apksigner" sign --ks "$RUNNER_TEMP/key.p12" --ks-type pkcs12 --ks-key-alias bandmap --ks-pass "file:$RUNNER_TEMP/key.pass" "$APK"
-          "$TOOLS/apksigner" verify --print-certs "$APK" | grep SHA-256
-          rm -f out/*.idsig
-          cp band-app/dist/*.rpk out/
+          # Hizalama imzadan önce yapılır; sonra yapılırsa imzayı bozar.
+          "$TOOLS/zipalign" -p -f 4 ara/app-release.apk out/bandmap.apk
+          umask 077
+          K="$RUNNER_TEMP/key.p12"
+          P="$RUNNER_TEMP/key.pass"
+          trap 'rm -f "$K" "$P"' EXIT
+          printf '%s' "$SIGNING_PASSWORD" | tr -d '[:space:]' > "$P"
+          printf '%s' "$SIGNING_KEY_BASE64" | tr -d '[:space:]' | base64 -d > "$K"
+          "$TOOLS/apksigner" sign --ks "$K" --ks-type pkcs12 --ks-key-alias bandmap --ks-pass "file:$P" --v4-signing-enabled false out/bandmap.apk
+          # Sonraki adım bu sertifikayı RPK'nın içinde arar.
+          openssl pkcs12 -in "$K" -clcerts -nokeys -passin "file:$P" | openssl x509 -outform DER -out "$RUNNER_TEMP/cert.der"
+          cp ara/bandmap-bileklik.rpk out/
+          chmod 644 out/*
 
-      - name: Anahtarı sil
-        if: always()
-        run: rm -rf "$RUNNER_TEMP/key.p12" "$RUNNER_TEMP/key.pass" band-app/sign
+      - name: Denetle
+        env:
+          RPK_SHA256: ${{ needs.rpk.outputs.sha256 }}
+        run: |
+          TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          hata() { echo "::error::$1"; exit 1; }
+          "$TOOLS/zipalign" -c -p 4 out/bandmap.apk || hata "APK hizalı değil."
+          CERTS="$("$TOOLS/apksigner" verify --print-certs out/bandmap.apk | sed -n 's/.*certificate SHA-256 digest: //p' | sort -u)"
+          [ "$CERTS" = "$CERT_SHA256" ] || hata "APK beklenen sertifikayla imzalı değil: $CERTS"
+          BADGING="$("$TOOLS/aapt2" dump badging out/bandmap.apk)"
+          [[ "$BADGING" == *"package: name='com.bandmap.app' "*" versionName='$VERSION' "* ]] || hata "APK'nın paket adı ya da sürümü beklenen değil."
+          echo "$RPK_SHA256  out/bandmap-bileklik.rpk" | sha256sum -c - || hata "RPK, derlenen dosya değil."
+          unzip -p out/bandmap.apk assets/bandmap-band.rpk | cmp - out/bandmap-bileklik.rpk || hata "APK'nın içindeki RPK, yayımlanacak olandan farklı."
+          [ "$(sha256sum < "$RUNNER_TEMP/cert.der" | cut -d' ' -f1)" = "$CERT_SHA256" ] || hata "İmza anahtarının sertifikası beklenen değil."
+          # RPK'nın imza bloğu sertifikayı olduğu gibi içerir.
+          python3 -c 'import sys; a, b = (open(p, "rb").read() for p in sys.argv[1:]); sys.exit(a not in b)' "$RUNNER_TEMP/cert.der" out/bandmap-bileklik.rpk || hata "RPK aynı sertifikayla imzalı değil."
+          (cd out && sha256sum *)
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bandmap
           path: out/
           if-no-files-found: error
           retention-days: 14
 
-      # Özel deponun sürümlerini başkası indiremez; dosyalar Artifacts içinde kalır.
       - name: Yayımla (Releases)
-        if: ${{ steps.depo.outputs.private == 'false' && github.ref == 'refs/heads/main' }}
+        if: ${{ github.ref == 'refs/heads/main' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VERSION="$(node -p "require('./android-app/app.json').expo.version")"
+          # Başlatma anındaki bilgi, görünürlük yeni değiştiyse eski olabilir; o yüzden şimdi sorulur.
+          # Özel deponun sürümlerini başkası indiremez; dosyalar Artifacts içinde kalır.
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" != "false" ]; then
+            echo "::warning::Depo özel: sürüm yayımlanmadı, dosyalar yalnızca Artifacts içinde."
+            exit 0
+          fi
           TAG="v$VERSION"
-          mkdir release
-          cp out/*.apk release/bandmap.apk
-          cp out/*.rpk release/bandmap-bileklik.rpk
-          TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          CERT="$("$TOOLS/apksigner" verify --print-certs release/bandmap.apk | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)"
-          test -n "$CERT"
+          # Yayımlanmış dosyalar değiştirilmez: özetleri ve etiketin gösterdiği kaynak artık onlara uymazdı.
+          if DRAFT="$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null)"; then
+            if [ "$DRAFT" = "true" ]; then
+              echo "::error::$TAG için yarım kalmış bir taslak var. Releases sayfasında silip yeniden çalıştırın."
+              exit 1
+            fi
+            echo "::warning::$TAG zaten yayımlandı, dosyaları değiştirilmedi. Yeni bir sürüm için sürüm numarasını yükseltin; bu çalışmanın dosyaları Artifacts içinde."
+            exit 0
+          fi
           {
-            echo "- **Telefon:** \`bandmap.apk\`"
-            echo "- **Bileklik:** \`bandmap-bileklik.rpk\` (AstroBox ile kurulur)"
+            echo "- **Telefon:** \`bandmap.apk\`. Bileklik uygulaması bu dosyanın içindedir; BandMap'te **Bileklik → Bileklik uygulamasını kur** ile kurulur."
+            echo "- **Yalnızca AstroBox ile kuracaklar için:** \`bandmap-bileklik.rpk\` (aynı bileklik uygulaması)"
             echo
-            echo "İkisini birlikte kurun; adımlar [README](https://github.com/$GITHUB_REPOSITORY#kurulum-kullanıcı) içinde."
+            echo "Adımlar [README](https://github.com/$GITHUB_REPOSITORY#kurulum-kullanıcı) içinde."
             echo
             echo "**Dosyaların SHA-256 özeti**"
             echo '```'
-            (cd release && sha256sum bandmap.apk bandmap-bileklik.rpk)
+            (cd out && sha256sum bandmap.apk bandmap-bileklik.rpk)
             echo '```'
             echo "**İmza sertifikasının SHA-256 parmak izi**"
             echo '```'
-            echo "$CERT"
+            echo "$CERT_SHA256"
             echo '```'
           } > notes.md
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" release/* --clobber
-            gh release edit "$TAG" --notes-file notes.md
-          else
-            gh release create "$TAG" release/* --target "$GITHUB_SHA" --title "BandMap $VERSION" --notes-file notes.md
-          fi
+          gh release create "$TAG" out/bandmap.apk out/bandmap-bileklik.rpk --target "$GITHUB_SHA" --title "BandMap $VERSION" --notes-file notes.md

@@ -4,6 +4,7 @@ import { t, type StringKey } from '@/i18n';
 import type { BandNavMessage, BandStopMessage } from '@/navigation-engine';
 import type { BandConnection } from '@/types';
 
+import { TimeoutError, withTimeout } from '../timeout';
 import type { BandConnectionManager, BandEvent } from './BandConnectionManager';
 
 interface Subscription {
@@ -46,6 +47,22 @@ function describe(e: unknown): string {
 
 /** After this many failed sends in a row the link is treated as lost. */
 const MAX_FAILED_SENDS = 3;
+/** Long, because the user may be answering Mi Fitness's permission prompt during this time. */
+const CONNECT_TIMEOUT_MS = 60_000;
+/** For the calls that need no answer from the user. */
+const CALL_TIMEOUT_MS = 5000;
+
+/**
+ * The SDK has no deadlines: a call never answers when Mi Fitness is frozen, or killed while it is
+ * pending. Waiting forever would block every later attempt.
+ */
+async function answered<T>(ms: number, call: () => Promise<T>): Promise<T> {
+  try {
+    return await withTimeout(ms, undefined, call);
+  } catch (e) {
+    throw e instanceof TimeoutError ? Object.assign(e, { code: 'NODES_FAILED' }) : e;
+  }
+}
 
 /**
  * Band link through Xiaomi's xms-wearable SDK and Mi Fitness. Mi Fitness owns the Bluetooth
@@ -58,6 +75,9 @@ export class XmsBandConnection implements BandConnectionManager {
   private subscriptions: Subscription[] = [];
   private failedSends = 0;
   private connecting: Promise<void> | null = null;
+  /** Number of the latest connection attempt; an answer to an earlier one is ignored. */
+  private attempt = 0;
+  private held = false;
 
   constructor(
     private native: BandLinkNative,
@@ -79,19 +99,28 @@ export class XmsBandConnection implements BandConnectionManager {
     return () => this.eventListeners.delete(listener);
   }
 
+  async hold(on: boolean): Promise<void> {
+    this.held = on;
+    if (on) await this.disconnect();
+  }
+
   connect(): Promise<void> {
+    if (this.held) return Promise.resolve();
     // Two callers asking at once share one attempt.
-    this.connecting ??= this.doConnect().finally(() => {
-      this.connecting = null;
+    if (this.connecting) return this.connecting;
+    const attempt = ++this.attempt;
+    this.connecting = this.doConnect(attempt).finally(() => {
+      if (attempt === this.attempt) this.connecting = null;
     });
     return this.connecting;
   }
 
-  private async doConnect(): Promise<void> {
+  private async doConnect(attempt: number): Promise<void> {
     this.set({ status: 'connecting', device: this.connection.device });
     this.attach();
     try {
-      const band = await this.native.connect(this.manualDeviceId().trim() || null);
+      const band = await answered(CONNECT_TIMEOUT_MS, () => this.native.connect(this.manualDeviceId().trim() || null));
+      if (attempt !== this.attempt) return;
       this.failedSends = 0;
       const device = { id: band.id, name: band.name };
       const via = [band.companion ? `via ${band.companion}` : '', band.listed ? '' : t('bandViaDeviceId')].filter(Boolean).join(', ') || undefined;
@@ -101,6 +130,7 @@ export class XmsBandConnection implements BandConnectionManager {
           : { status: 'app_missing', device, detail: `${t('bandInstallApp')}${via ? ` (${via})` : ''}` },
       );
     } catch (e) {
+      if (attempt !== this.attempt) return;
       const code = (e as { code?: string }).code ?? '';
       this.set({
         status: code === 'NO_BAND' || code === 'NO_COMPANION' ? 'disconnected' : 'error',
@@ -111,8 +141,11 @@ export class XmsBandConnection implements BandConnectionManager {
   }
 
   async disconnect(): Promise<void> {
+    const attempt = ++this.attempt;
+    this.connecting = null;
     this.detach();
-    await this.native.disconnect().catch(() => false);
+    await answered(CALL_TIMEOUT_MS, () => this.native.disconnect()).catch(() => false);
+    if (attempt !== this.attempt) return;
     this.set({ status: 'disconnected', device: null });
   }
 
@@ -126,11 +159,14 @@ export class XmsBandConnection implements BandConnectionManager {
 
   async sendNavigation(message: BandNavMessage | BandStopMessage): Promise<boolean> {
     if (this.connection.status !== 'connected') return false;
+    const attempt = this.attempt;
     try {
-      await this.native.send(JSON.stringify(message));
-      this.failedSends = 0;
+      await answered(CALL_TIMEOUT_MS, () => this.native.send(JSON.stringify(message)));
+      if (attempt === this.attempt) this.failedSends = 0;
       return true;
     } catch (e) {
+      // The link has been set up anew since: its state is not this message's business.
+      if (attempt !== this.attempt) return false;
       this.failedSends += 1;
       if (this.failedSends >= MAX_FAILED_SENDS && this.connection.status === 'connected') {
         this.set({ status: 'disconnected', device: this.connection.device, detail: describe(e) });

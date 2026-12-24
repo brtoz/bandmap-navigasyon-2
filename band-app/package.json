@@ -5,6 +5,7 @@
   "description": "BandMap band app: Vela JS quick app for Xiaomi Smart Band 10 / 11 that shows navigation sent by the BandMap Android app",
   "scripts": {
     "icons": "python3 tools/gen_icons.py",
+    "test": "node --test tools/page.test.mjs",
     "build": "aiot build",
     "release": "aiot release"
   },

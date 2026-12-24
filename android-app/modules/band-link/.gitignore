@@ -1,2 +1,4 @@
 android/libs/*.jar
 android/build/
+# Built and signed separately; a release build puts it here.
+android/src/main/assets/*.rpk
