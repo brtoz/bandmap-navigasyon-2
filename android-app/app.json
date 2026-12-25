@@ -2,7 +2,7 @@
   "expo": {
     "name": "BandMap",
     "slug": "bandmap",
-    "version": "1.6.0",
+    "version": "1.6.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "bandmap",
@@ -27,7 +27,7 @@
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
-      "versionCode": 20
+      "versionCode": 21
     },
     "web": {
       "output": "single",

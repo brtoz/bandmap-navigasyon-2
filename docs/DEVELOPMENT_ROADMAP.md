@@ -1,6 +1,6 @@
 # Development roadmap
 
-Status on 2026-12-24 (version 1.6.0).
+Status on 2026-12-25 (version 1.6.1).
 
 | Phase | Scope | Status |
 |---|---|---|

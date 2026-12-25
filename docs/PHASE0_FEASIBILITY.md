@@ -266,7 +266,8 @@ Other things the same code shows:
 
 - **A2 answered:** messages from the phone reach the band on a Band 11 (phone → band only on a global one).
 - **A5 answered for Turkish:** the band's font draws the Turkish letters. Vietnamese was not looked at.
-- **A11 answered:** a sideways swipe leaves the app; the system does it.
+- **A11 answered:** a sideways swipe leaves the app; the system does it, as long as the page has no
+  swipe handler of its own.
 - **Map mode did not need pictures.** The band draws the route itself from plain elements (rows of
   dots and boxes) placed by numbers in the message. Sections 5 and 6 describe the picture route, which
   was not built.

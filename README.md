@@ -59,7 +59,7 @@ Telefon (uygulamanın tarayıcı sürümünden ekran görüntüleri):
 - Kalan süre, kalan mesafe, varış saati ve ilerleme çubuğu
 - Dönüşlere yaklaşırken titreşim
 - Telefonla bağlantı kesilince eski talimat silinir, yerine kırmızı "Bağlantı yok" uyarısı gelir
-- Ekrana dokunarak (ya da yukarı/aşağı kaydırarak) iki görünüm arasında geçiş; çıkmak için yana kaydırın
+- Ekrana dokunarak iki görünüm arasında geçiş; başka kontrol yok. Çıkış, bilekliğin kendi kaydırma hareketiyledir
 
 ## Durum
 
@@ -70,6 +70,7 @@ Telefon (uygulamanın tarayıcı sürümünden ekran görüntüleri):
 | Bileklik uygulaması | Bileklikte çalışıyor: harita, Türkçe harfler ve gerçek GPS ile bir yolculuk görüldü. Bina blokları, yön oku, navigasyon işaretçisi ve büyütülmüş yazılar önizlemede doğrulandı, bileklikte henüz görülmedi |
 | BandMap içinden bileklik kurulumu (1.6.0) | **Gerçek bir bileklikte henüz denenmedi.** Yalnızca otomatik testlerle sınandı. Olmazsa AstroBox ile kurun |
 | Bağlantı kesilince uyarı, varış ekranı, ekranın kendiliğinden kapanması (1.6.0) | Testlerle ve önizlemede doğrulandı; bileklikte henüz görülmedi |
+| Bilekliğin kaydırma hareketiyle çıkış | 1.5.2 ve 1.6.0'da bozuktu; 1.6.1'de düzeltildi, bileklikte henüz denenmedi |
 | Arka planda navigasyon | Yok. Navigasyon yalnızca uygulama ekrandayken çalışıyor |
 | Arama ve rota | Photon araması telefonda çalıştı. Geoapify araması (aracı üzerinden) ve Valhalla rotası canlı sunuculara karşı doğrulandı |
 | Hız sınırı levhası | Gerçek telefonda görüldü |

@@ -12,7 +12,7 @@ the preview and by tests only.**
 The picture is drawn in a browser by `node tools/preview.mjs` from the page's real template,
 styles and code. It is not a photo of a band: the band's font and renderer differ.
 
-Two full-screen views, switched on the band by a tap (or a swipe up or down):
+Two full-screen views, switched on the band by a tap:
 
 - **Map:** the route ahead fills the screen, heading up, with the time of day, the speed on
   the left, the speed limit on the right (red ring: posted, grey ring: estimated) and an instruction panel laid over it. The panel is green, amber
@@ -34,7 +34,9 @@ and dropped: on the Band 11 a rotation set through a style binding is applied wh
 is created but not when it changes, so the bars lay flat on every update after the first.
 
 Seen on the owner's Band 11: map, position marker, Turkish letters, a real trip with GPS.
-A sideways swipe leaves the app; the system does this, not the page.
+The band's own swipe gesture leaves the app. The page must not listen to swipes or handle
+"back": versions 1.5.2 and 1.6.0 did, and the gesture stopped working (fixed in 1.6.1, not yet
+confirmed on the band).
 **Not yet confirmed there:** how smoothly the map glides between two messages (one layer holding
 about 190 elements is moved four times a second); the two-line texts; vibration; whether messages
 still arrive after the screen has gone off.
@@ -110,7 +112,7 @@ real band can answer: whether vibration and keep-screen-on work.
 
 See [the architecture notes](../docs/ARCHITECTURE.md#phone--band-message).
 
-Tap the screen (or swipe up or down) to switch between the text and map views; swipe
+Tap the screen to switch between the text and map views; swipe
 sideways to leave (the system's own gesture).
 
 The time of day is at the top. The state is the last line of the map view's panel and, in the text

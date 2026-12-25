@@ -188,7 +188,7 @@ export const tr: Strings = {
   keepScreenOnHint: 'Kapalıyken ekran kendiliğinden kapanırsa navigasyon ve bileklik güncellemeleri durur.',
   settingsBand: 'Bileklik ekranı',
   bandSendMap: 'Bilekliğe harita gönder',
-  bandSendMapHint: 'Bileklikte ekrana dokunarak (ya da yukarı/aşağı kaydırarak) yazı ve harita arasında geçin. Kapatmak pil tasarrufu sağlar.',
+  bandSendMapHint: 'Bileklikte ekrana dokunarak yazı ve harita arasında geçin. Kapatmak pil tasarrufu sağlar.',
   showStreet: 'Sokak adı',
   showSpeed: 'Anlık hız',
   showSpeedLimit: 'Hız sınırı (biliniyorsa)',

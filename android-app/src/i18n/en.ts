@@ -186,7 +186,7 @@ export const en = {
   keepScreenOnHint: 'When off, navigation and band updates stop if the screen turns itself off.',
   settingsBand: 'Band display',
   bandSendMap: 'Send the map to the band',
-  bandSendMapHint: 'On the band, tap the screen (or swipe up or down) to switch between text and map. Off saves battery.',
+  bandSendMapHint: 'On the band, tap the screen to switch between text and map. Off saves battery.',
   showStreet: 'Street name',
   showSpeed: 'Current speed',
   showSpeedLimit: 'Speed limit (when known)',

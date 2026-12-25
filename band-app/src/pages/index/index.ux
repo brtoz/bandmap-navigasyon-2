@@ -5,8 +5,9 @@
        the time 23 px, the distance 40 px, the street 22 px. Text: time, a large arrow, distance, street,
        speed, and the trip line. Texts are kept inside the capsule's width at their height.
        Later elements are drawn over earlier ones; z-index is not used (the band ignores it).
-       Tap (or swipe up or down): switch views. Sideways swipes are left to the system. -->
-  <div class="root" @swipe="onSwipe" @click="toggleView">
+       Tap: switch views. There is no other control on purpose: a page that listens to swipes
+       (or handles "back") takes the band's own swipe-to-leave gesture away. -->
+  <div class="root" @click="toggleView">
 
     <div class="map" if="{{mapMode}}" @click="toggleView">
       <!-- One layer for everything that moves with the road: between two messages only its
@@ -68,12 +69,11 @@
 </template>
 
 <script>
-import app from '@system.app'
 import interconnect from '@system.interconnect'
 import vibrator from '@system.vibrator'
 import brightness from '@system.brightness'
 
-const VERSION = '1.6.0'
+const VERSION = '1.6.1'
 
 const ARROWS = {
   depart: '/common/img/m_straight.png',
@@ -583,7 +583,7 @@ export default {
   // The choice of view lives on the band: Mi Fitness does not pass band messages back to the
   // phone on every model, so the phone cannot be told.
   toggleView() {
-    // One touch can arrive twice: from the view and from the page around it, or as a tap and a swipe.
+    // One touch can arrive twice: from the view and from the page around it.
     const now = Date.now()
     if (now - this.lastToggleAt < 400) return
     this.lastToggleAt = now
@@ -596,23 +596,6 @@ export default {
     try {
       this.conn.send({ data: obj, fail: () => {} })
     } catch (e) {}
-  },
-
-  onBackPress() {
-    this.exitApp()
-    return true
-  },
-
-  onSwipe(e) {
-    if (!e) return
-    // A sideways swipe does nothing here. On the Band 11 the system itself leaves the app on one
-    // (seen by swiping left), which the app cannot prevent and need not repeat.
-    if (e.direction === 'up' || e.direction === 'down') this.toggleView()
-  },
-
-  exitApp() {
-    try { if (this.$app && typeof this.$app.exit === 'function') { this.$app.exit(); return } } catch (e) {}
-    try { app.terminate() } catch (e) {}
   }
 }
 </script>

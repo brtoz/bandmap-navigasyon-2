@@ -94,3 +94,8 @@ test('repeated arrival messages do not keep the screen on', () => {
   send({ ...turn, seq: 20 })
   assert.deepEqual(screen, [true, false, true])
 })
+
+test('swipes and "back" are left to the band, or its gesture for leaving the app stops working', () => {
+  assert.doesNotMatch(ux, /@(swipe|touch\w*|longpress)=/)
+  assert.doesNotMatch(script, /onBackPress/)
+})
