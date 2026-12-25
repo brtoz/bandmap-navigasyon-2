@@ -64,16 +64,16 @@ Telefon (uygulamanın tarayıcı sürümünden ekran görüntüleri):
 
 | Parça | Durum |
 |---|---|
-| Telefon uygulaması | Gerçek bir telefonda çalışıyor. Önceki bir sürümle gerçek GPS yolculuğu yapıldı |
+| Telefon uygulaması | Gerçek bir telefonda çalışıyor. 1.6.1 ile gerçek GPS yolculuğu yapıldı |
 | Telefon → bileklik bağlantısı | Global Xiaomi Smart Band 11'de çalışıyor (Mi Fitness üzerinden, cihaz kimliğiyle) |
 | Bileklik uygulaması | Bileklikte çalışıyor: harita, Türkçe harfler ve gerçek GPS ile bir yolculuk görüldü. Bina blokları, yön oku, navigasyon işaretçisi ve büyütülmüş yazılar önizlemede doğrulandı, bileklikte henüz görülmedi |
 | BandMap içinden bileklik kurulumu (1.6.0) | Global Smart Band 11'de çalıştı (1.6.1, bir Xiaomi telefonla). Başka telefon markalarında denenmedi |
-| Bağlantı kesilince uyarı, varış ekranı, ekranın kendiliğinden kapanması (1.6.0) | Testlerle ve önizlemede doğrulandı; bileklikte henüz görülmedi |
+| Bağlantı kesilince uyarı, varış ekranı, ekranın kendiliğinden kapanması | Gerçek bir yolculukta bileklikte çalıştı (1.6.1) |
 | Dokunarak ekran değiştirme, kaydırarak çıkış | Bileklikte çalışıyor (1.6.1) |
 | Arka planda navigasyon | Yok. Navigasyon yalnızca uygulama ekrandayken çalışıyor |
 | Arama ve rota | Photon araması telefonda çalıştı. Geoapify araması (aracı üzerinden) ve Valhalla rotası canlı sunuculara karşı doğrulandı |
 | Hız sınırı levhası | Gerçek telefonda görüldü |
-| Akıcı ve eşzamanlı harita, iki satırlı yazılar (1.5.2) | Testlerle ve önizlemede doğrulandı; telefonda ve bileklikte henüz denenmedi |
+| Akıcı ve eşzamanlı harita, iki satırlı yazılar | Gerçek bir yolculukta telefonda ve bileklikte çalıştı (1.6.1) |
 | Arazi gölgesi | Tarayıcı sürümünde çalışıyor; telefonda henüz görülmedi |
 | Kamera uyarısı | Yok. Açık kaynaklarda güvenilir kamera verisi yok |
 | Sokak ağının tamamı | Yok. Haritada rota, yan sokak çıkışları ve binalar (dikdörtgen bloklar olarak) var; diğer sokaklar çizilmiyor |

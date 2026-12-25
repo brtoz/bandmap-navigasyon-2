@@ -4,8 +4,7 @@ Vela JS quick app for the Xiaomi Smart Band 10 / 11 (212 × 520). It shows what 
 app sends: arrival time, maneuver arrow, distance, street, speed limit and speed, time and distance
 left, trip progress. It vibrates when a message asks for it and answers every message.
 
-**Status: runs on the owner's Band 11. The changes in versions 1.5.2 and 1.6.0 have been checked in
-the preview and by tests only.**
+**Status: runs on the owner's Band 11; version 1.6.1 was used on a real trip.**
 
 ![Band screens](../docs/img/band-screens-preview.png)
 
