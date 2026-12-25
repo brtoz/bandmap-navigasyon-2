@@ -56,7 +56,7 @@ export const en = {
   bandDeviceIdManual: 'Enter by hand',
   bandDeviceIdHide: 'Hide',
   installTitle: 'Install the band app',
-  installIntro: 'You can install BandMap\'s band app from here, without any other tool. This feature is new and has not been tried on a real band yet.',
+  installIntro: 'You can install BandMap\'s band app from here, without any other tool.',
   installPrivacy: 'The band\'s key from the Mi Fitness log is used to connect. The key stays on this phone and is not stored; it is wiped when you leave this screen.',
   installBundled: 'Version in this app: {v}',
   installInstalled: 'Last installed from this phone: {v}',

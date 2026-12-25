@@ -133,7 +133,8 @@ Rules:
 - The release workflow builds and signs the `.rpk` first, puts it into the APK, and refuses to publish
   when the bundled copy differs from the published one or the two certificates differ.
 
-**Status (1.6.0): not yet tried on a real band.** Not known either: whether force-stopping Mi Fitness
+**Status: worked on the owner's global Band 11 with a Xiaomi phone (1.6.1).** Not known: other phone
+brands, and whether force-stopping Mi Fitness
 always frees the band on Xiaomi phones, where a system app may hold the connection.
 
 ## Data sources

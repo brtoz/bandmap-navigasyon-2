@@ -4,17 +4,16 @@ Android telefondaki navigasyonu Xiaomi Smart Band 11'e taşıyan uygulama: Rota 
 
 > "Navigasyonunuz, doğrudan bileğinizde."
 
-Xiaomi, Mi Fitness ve AstroBox ile bağlantılı değildir.
+Xiaomi ve Mi Fitness ile bağlantılı değildir.
 
 ## 📥 İndir
 
 [![APK indir](https://img.shields.io/github/v/release/brtoz/mi-bandmap?style=for-the-badge&color=red&label=APK%20indir&logo=android)](https://github.com/brtoz/mi-bandmap/releases/latest/download/bandmap.apk)
-[![Bileklik RPK indir](https://img.shields.io/github/v/release/brtoz/mi-bandmap?style=for-the-badge&color=red&label=Bileklik%20RPK%20indir&logo=xiaomi)](https://github.com/brtoz/mi-bandmap/releases/latest/download/bandmap-bileklik.rpk)
 
-**[En son sürümü indir (APK)](https://github.com/brtoz/mi-bandmap/releases/latest/download/bandmap.apk)** · [Bileklik uygulaması (RPK)](https://github.com/brtoz/mi-bandmap/releases/latest/download/bandmap-bileklik.rpk) · [Tüm sürümler ve notları](https://github.com/brtoz/mi-bandmap/releases)
+**[En son sürümü indir (APK)](https://github.com/brtoz/mi-bandmap/releases/latest/download/bandmap.apk)** · [Tüm sürümler ve notları](https://github.com/brtoz/mi-bandmap/releases)
 
 - Android 7.0 ve üzeri, 64 bit ARM telefonlar; Mi Fitness ile eşleştirilmiş Xiaomi Smart Band 11.
-- **Yalnızca APK yeterli:** bileklik uygulaması onun içindedir. RPK, bileklik uygulamasını AstroBox ile kuracaklar içindir.
+- **Yalnızca APK yeterli:** bileklik uygulaması onun içindedir ve BandMap'ten kurulur.
 - Kurulum adımları için: [Kurulum](#kurulum-kullanıcı).
 - Dosyaları yalnızca bu deponun Releases bölümünden indirin. Her sürümün altında dosyaların SHA-256 özeti ve imza
   sertifikasının parmak izi yazılıdır; başka yerlerden alınan kopyalara güvenmeyin.
@@ -68,7 +67,7 @@ Telefon (uygulamanın tarayıcı sürümünden ekran görüntüleri):
 | Telefon uygulaması | Gerçek bir telefonda çalışıyor. Önceki bir sürümle gerçek GPS yolculuğu yapıldı |
 | Telefon → bileklik bağlantısı | Global Xiaomi Smart Band 11'de çalışıyor (Mi Fitness üzerinden, cihaz kimliğiyle) |
 | Bileklik uygulaması | Bileklikte çalışıyor: harita, Türkçe harfler ve gerçek GPS ile bir yolculuk görüldü. Bina blokları, yön oku, navigasyon işaretçisi ve büyütülmüş yazılar önizlemede doğrulandı, bileklikte henüz görülmedi |
-| BandMap içinden bileklik kurulumu (1.6.0) | **Gerçek bir bileklikte henüz denenmedi.** Yalnızca otomatik testlerle sınandı. Olmazsa AstroBox ile kurun |
+| BandMap içinden bileklik kurulumu (1.6.0) | Global Smart Band 11'de çalıştı (1.6.1, bir Xiaomi telefonla). Başka telefon markalarında denenmedi |
 | Bağlantı kesilince uyarı, varış ekranı, ekranın kendiliğinden kapanması (1.6.0) | Testlerle ve önizlemede doğrulandı; bileklikte henüz görülmedi |
 | Bilekliğin kaydırma hareketiyle çıkış | 1.5.2 ve 1.6.0'da bozuktu; 1.6.1'de düzeltildi, bileklikte henüz denenmedi |
 | Arka planda navigasyon | Yok. Navigasyon yalnızca uygulama ekrandayken çalışıyor |
@@ -88,9 +87,6 @@ Gerekenler: Android telefon ve Mi Fitness ile eşleştirilmiş Xiaomi Smart Band
 [`bandmap.apk`](https://github.com/brtoz/mi-bandmap/releases/latest/download/bandmap.apk) dosyasını indirip kurun.
 
 ### 2. Bileklik
-
-> Bu kurulum 1.6.0 ile geldi ve **gerçek bir bileklikte henüz denenmedi**. Çalışmazsa aşağıdaki
-> [AstroBox yolunu](#yedek-yol-astrobox) kullanın.
 
 BandMap'te **Bileklik → Bileklik uygulamasını kur** bölümünü açın. Uygulama şu üç adımı gösterir:
 
@@ -117,20 +113,11 @@ BandMap'te **Bileklik → Bileklik uygulamasını kur** bölümünü açın. Uyg
    yüzden günlükten aldığı cihaz kimliğini kullanır.
 3. Bileklikte BandMap'i açın, telefonda bir rota başlatın.
 
-### Yedek yol: AstroBox
-
-[`bandmap-bileklik.rpk`](https://github.com/brtoz/mi-bandmap/releases/latest/download/bandmap-bileklik.rpk) dosyasını
-AstroBox ile kurun (QuickApp → dosyayı seçin). BandMap'in bileklik uygulaması ilk kez bu yolla kuruldu ve çalıştı.
-
-- AstroBox bilekliğin anahtarını ister: ya içinde Xiaomi hesabınıza giriş yaparsınız ya da anahtarı elle yazarsınız.
-  Her bağlantıda Bluetooth eşleştirmesini yeniler. Ayrıntılar [band-app/README.md](band-app/README.md) içinde.
-- Bitince AstroBox'ı kapatın ve 3. adıma geçin.
-- Mi Fitness bilekliği listelemezse BandMap'e cihaz kimliği gerekir: yukarıdaki ilk iki adımı yapıp günlük dosyasını
-  seçmeniz yeter. Elle yazacaksanız günlükteki `"did"` numarasıdır; `encryptKey` ve `token` gizli anahtardır, onları
-  bu alana yazmayın.
+Cihaz kimliğini elle yazacaksanız günlükteki `"did"` numarasıdır. `encryptKey` ve `token` gizli anahtardır; onları bu
+alana yazmayın.
 
 İki uygulama aynı anahtarla imzalanmış olmalıdır; Mi Fitness, imzası uyuşmayan uygulamalar arasında mesaj taşımaz. Bu
-yüzden ikisini de aynı yerden, bu deponun Releases bölümünden kurun.
+yüzden APK'yı bu deponun Releases bölümünden, bileklik uygulamasını da onun içinden kurun.
 
 ## Geliştirme
 

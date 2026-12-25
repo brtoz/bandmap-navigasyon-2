@@ -58,7 +58,7 @@ export const tr: Strings = {
   bandDeviceIdManual: 'Elle gir',
   bandDeviceIdHide: 'Gizle',
   installTitle: 'Bileklik uygulamasını kur',
-  installIntro: 'BandMap\'in bileklik uygulamasını buradan kurabilirsiniz; başka bir araç gerekmez. Bu özellik yeni; gerçek bir bileklikte henüz denenmedi.',
+  installIntro: 'BandMap\'in bileklik uygulamasını buradan kurabilirsiniz; başka bir araç gerekmez.',
   installPrivacy: 'Bağlanmak için Mi Fitness günlüğündeki bileklik anahtarı kullanılır. Anahtar telefonda kalır, kaydedilmez; bu ekrandan çıkınca silinir.',
   installBundled: 'Bu uygulamadaki sürüm: {v}',
   installInstalled: 'Bu telefondan son kurulan: {v}',

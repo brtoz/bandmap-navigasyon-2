@@ -2,8 +2,7 @@
 
 React Native (Expo development build) app: search a place, preview routes, navigate turn by turn.
 The band link (`modules/band-link`, Xiaomi's SDK through Mi Fitness) works on the owner's Band 11.
-The installer for the band app in the same module is new in 1.6.0 and has not been tried on a real
-band yet; see `../band-app/README.md`.
+The installer for the band app in the same module worked there too (1.6.1); see `../band-app/README.md`.
 
 ## Run and build
 
@@ -111,7 +110,7 @@ licence texts of the bundled libraries inside the app.
 - Photon search works on the owner's phone (1.4.0).
 - Version 1.5.0 (new map style, direction arrow, closer camera, estimated limits, Geoapify) was run
   in the browser build against the live services; it has not been run on a phone or a band yet.
-- Version 1.6.0: the band app installer was checked with unit tests only.
+- The band app installer worked on the owner's phone and Band 11 (1.6.1).
 - The band link and a real GPS trip were seen working on the owner's phone and band with earlier
   versions.
 - **Not checked:** behaviour in the background. Navigation

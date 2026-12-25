@@ -14,8 +14,8 @@ Status on 2026-12-25 (version 1.6.1).
 
 ## Open items carried forward
 
-- **Try the installer in the app on a real band** (built in 1.6.0, never run against one): with Mi
-  Fitness connected, after force-stopping it, on a Xiaomi and on another phone; whether Mi Fitness
+- The installer in the app worked on the owner's Band 11 with a Xiaomi phone (1.6.1). Still to try:
+  another phone brand; whether Mi Fitness
   reconnects by itself afterwards and the key stays the same.
 - The device id is now read from the exported Mi Fitness log (1.6.0); typing it in remains possible.
 - Confirm on the band: vibration, keep-screen-on and whether messages still arrive after the screen has

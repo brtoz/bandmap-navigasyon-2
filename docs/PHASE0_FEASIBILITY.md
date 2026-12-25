@@ -276,7 +276,7 @@ Other things the same code shows:
   now limited to installing: navigation still goes through Mi Fitness. The objections were answered
   this way: the user exports the log and picks it, the key stays in the phone's memory and is not
   stored, no Xiaomi sign-in is needed, and the connection lasts only as long as the install. The
-  dependence on an unpublished protocol remains. **It has not been tried on a real band yet**;
+  dependence on an unpublished protocol remains. It worked on the owner's Band 11 (1.6.1);
   AstroBox stays the documented fallback.
 - Pairing does not have to be removed for it, and should not be: pairing again can give the band a new key.
 - Still open: A4 (vibration), A6 (keep-screen-on), A7 (background).

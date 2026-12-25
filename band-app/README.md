@@ -81,7 +81,7 @@ Mi Fitness cannot install a local `.rpk`. There are two ways.
 Install the band app). It asks for the log exported from Mi Fitness, finds the band's key in it and
 sends the bundled file to the band over Bluetooth. The steps are in the [main README](../README.md#kurulum-kullanıcı);
 how it works is in [the architecture notes](../docs/ARCHITECTURE.md#installing-the-band-app).
-**It has not been tried on a real band yet.**
+It worked on the owner's Band 11 (1.6.1).
 
 - The log holds the band's secret key and personal data. Never share it or attach it to a report.
 - The key stays on the phone: it is kept in memory only and dropped when the install screen is left.
