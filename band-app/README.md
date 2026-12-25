@@ -35,7 +35,7 @@ is created but not when it changes, so the bars lay flat on every update after t
 
 Seen on the owner's Band 11: map, position marker, Turkish letters, a real trip with GPS.
 The band's own swipe gesture leaves the app. The page must not listen to swipes or handle
-"back": versions 1.5.2 and 1.6.0 did, and the gesture stopped working (fixed in 1.6.1, not yet
+"back": versions 1.5.2 and 1.6.0 did, and the gesture stopped working (fixed in 1.6.1,
 confirmed on the band).
 **Not yet confirmed there:** how smoothly the map glides between two messages (one layer holding
 about 190 elements is moved four times a second); the two-line texts; vibration; whether messages

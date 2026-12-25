@@ -69,7 +69,7 @@ Telefon (uygulamanın tarayıcı sürümünden ekran görüntüleri):
 | Bileklik uygulaması | Bileklikte çalışıyor: harita, Türkçe harfler ve gerçek GPS ile bir yolculuk görüldü. Bina blokları, yön oku, navigasyon işaretçisi ve büyütülmüş yazılar önizlemede doğrulandı, bileklikte henüz görülmedi |
 | BandMap içinden bileklik kurulumu (1.6.0) | Global Smart Band 11'de çalıştı (1.6.1, bir Xiaomi telefonla). Başka telefon markalarında denenmedi |
 | Bağlantı kesilince uyarı, varış ekranı, ekranın kendiliğinden kapanması (1.6.0) | Testlerle ve önizlemede doğrulandı; bileklikte henüz görülmedi |
-| Bilekliğin kaydırma hareketiyle çıkış | 1.5.2 ve 1.6.0'da bozuktu; 1.6.1'de düzeltildi, bileklikte henüz denenmedi |
+| Dokunarak ekran değiştirme, kaydırarak çıkış | Bileklikte çalışıyor (1.6.1) |
 | Arka planda navigasyon | Yok. Navigasyon yalnızca uygulama ekrandayken çalışıyor |
 | Arama ve rota | Photon araması telefonda çalıştı. Geoapify araması (aracı üzerinden) ve Valhalla rotası canlı sunuculara karşı doğrulandı |
 | Hız sınırı levhası | Gerçek telefonda görüldü |
