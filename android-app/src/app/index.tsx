@@ -45,6 +45,12 @@ export default function HomeScreen() {
     };
   }, [spot, focused, travelling]);
 
+  // Android can discard the screens of a trip that goes on in the background. The app then opens
+  // here, and this is the way back.
+  useEffect(() => {
+    if (useNavigation.getState().activeRoute) router.push('/navigate');
+  }, []);
+
   const open = (place: Place) => {
     useNavigation.getState().setDestination(place);
     router.push('/route');

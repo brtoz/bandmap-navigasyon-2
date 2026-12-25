@@ -113,5 +113,5 @@ licence texts of the bundled libraries inside the app.
 - The band app installer worked on the owner's phone and Band 11 (1.6.1).
 - The band link and a real GPS trip were seen working on the owner's phone and band with earlier
   versions.
-- **Not checked:** behaviour in the background. Navigation
-  currently runs only while the app is on screen.
+- **Not checked:** navigation with the phone locked (`modules/trip-service`, 1.7.0). It compiles and the
+  TypeScript side is tested; it has not run on a phone yet.

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { glideHeading, glideTarget, headingAlong } from '@/navigation-engine';
 import type { LatLng, NavigationRoute } from '@/types';
@@ -60,6 +61,8 @@ export function useGlide(route: NavigationRoute | null, along: number, zoom: num
   useEffect(() => {
     if (!routeId) return;
     const timer = setInterval(() => {
+      // Timers go on while the phone is locked, but nobody sees the map then.
+      if (AppState.currentState === 'background') return;
       const m = motion.current;
       if (!m.route || m.id !== routeId) return;
       const k = m.duration > 0 ? Math.max(0, Math.min(1, (Date.now() - m.startedAt) / m.duration)) : 1;

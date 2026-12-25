@@ -19,6 +19,8 @@ import type { RoutingProvider } from './routing/RoutingProvider';
 import { GeoapifySpeedLimits, type SpeedLimitEstimator } from './routing/speedLimitEstimates';
 import { ValhallaRoutingProvider } from './routing/valhalla';
 import { Throttle } from './throttle';
+import type { TripKeeper } from './trip/TripKeeper';
+import { createTripKeeper } from './trip/tripService';
 
 /** The one place where concrete services are chosen. Everything else depends on interfaces. */
 // Both routing servers belong to FOSSGIS, whose limit of one request a second covers the two together.
@@ -38,6 +40,7 @@ export const speedLimitEstimates: SpeedLimitEstimator | null = GEOAPIFY
   ? new GeoapifySpeedLimits({ ...GEOAPIFY, userAgent: USER_AGENT })
   : null;
 export const deviceLocation: LocationProvider = new DeviceLocationProvider();
+export const tripKeeper: TripKeeper = createTripKeeper();
 export const buildings: BuildingSource = new TileBuildingSource(BUILDING_TILES_URL);
 export const band: BandConnectionManager =
   createXmsBand(() => useSettings.getState().bandDeviceId) ?? new UnavailableBand();

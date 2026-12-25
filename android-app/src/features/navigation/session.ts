@@ -1,12 +1,14 @@
 import { SIMULATION_SPEED } from '@/config';
 import { language } from '@/i18n';
 import { BandUpdatePolicy, COARSE_ACCURACY_M, NavigationEngine, type NavigationEvent } from '@/navigation-engine';
-import { band, buildings, deviceLocation, routing, speedLimitEstimates } from '@/services';
+import { band, buildings, deviceLocation, routing, speedLimitEstimates, tripKeeper } from '@/services';
 import type { LocationProvider, LocationSubscription } from '@/services/location/LocationProvider';
 import { SimulatedLocationProvider } from '@/services/location/simulatedLocation';
 import { useNavigation } from '@/store/navigationStore';
 import { useSettings } from '@/store/settingsStore';
 import type { LocationData, NavigationRoute } from '@/types';
+
+import { tripNotice } from './tripNotice';
 
 const REROUTE_RETRY_MS = 8000;
 const BAND_HEARTBEAT_MS = 10_000;
@@ -15,6 +17,8 @@ const BAND_RECONNECT_MS = 15_000;
 const BAND_SEND_TIMEOUT_MS = 3000;
 /** Without a fix for this long, a timer keeps the band informed instead. */
 const BAND_TICK_MS = 3000;
+/** How long the trip still runs in the background after arrival, so that the band surely hears of it. */
+const KEEP_AFTER_ARRIVAL_MS = 60_000;
 
 /**
  * Runs one trip: feeds location fixes to the engine, publishes the state to the store, asks
@@ -34,6 +38,7 @@ class NavigationSession {
   /** The route's details were given up for a reroute and have to be fetched again to keep it. */
   private detailsMissing = false;
   private bandTimer: ReturnType<typeof setInterval> | null = null;
+  private arrivalTimer: ReturnType<typeof setTimeout> | null = null;
   private lastFixAt = 0;
   private lastBandAttemptAt = 0;
   private bandBusySince: number | null = null;
@@ -61,6 +66,8 @@ class NavigationSession {
     store.setNav(this.engine.getState());
     store.setRerouting(false);
     this.loadDetails(route);
+    // Right away: Android allows it only while the app is on screen.
+    tripKeeper.start(tripNotice(this.engine.getState()), () => this.stop());
 
     const provider: LocationProvider = simulate
       ? new SimulatedLocationProvider(route, SIMULATION_SPEED[route.mode], 4)
@@ -97,6 +104,9 @@ class NavigationSession {
     this.tripId += 1;
     if (this.bandTimer !== null) clearInterval(this.bandTimer);
     this.bandTimer = null;
+    if (this.arrivalTimer !== null) clearTimeout(this.arrivalTimer);
+    this.arrivalTimer = null;
+    tripKeeper.stop();
     this.subscription?.remove();
     this.subscription = null;
     this.rerouteAbort?.abort();
@@ -121,6 +131,7 @@ class NavigationSession {
     const store = useNavigation.getState();
     store.setLocation(fix);
     store.setNav(state);
+    tripKeeper.update(tripNotice(state));
     this.notifyBand(events);
     // A position good only to a few hundred metres would give a route from the wrong road.
     const coarse = (fix.accuracy ?? 0) > COARSE_ACCURACY_M;
@@ -131,6 +142,7 @@ class NavigationSession {
     if (state.status === 'arrived') {
       this.subscription?.remove();
       this.subscription = null;
+      this.arrivalTimer ??= setTimeout(() => tripKeeper.stop(), KEEP_AFTER_ARRIVAL_MS);
     }
   }
 

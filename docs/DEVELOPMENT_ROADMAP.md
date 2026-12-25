@@ -1,6 +1,6 @@
 # Development roadmap
 
-Status on 2026-12-25 (version 1.6.1).
+Status on 2026-12-25 (version 1.7.0).
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -21,7 +21,8 @@ Status on 2026-12-25 (version 1.6.1).
 - Confirm on the band: vibration, and whether messages still arrive after the screen has gone off. The
   red notice for a lost link, the arrival screen and the screen going off by itself were seen (1.6.1).
 - Deploy the proxy again: since 1.6.0 it counts an IPv6 network as one caller.
-- Navigation in the background (foreground service) is not implemented.
+- Navigation with the phone locked (foreground service, 1.7.0) has not been tried on a phone yet: whether
+  HyperOS leaves BandMap and Mi Fitness running, and how much battery it takes.
 - Speed limits: posted ones via Valhalla (1.4.0), estimates for the rest via Geoapify (1.5.0). Camera warnings have no open data source.
 - Search suggestions while typing: Photon (1.4.0, works on the phone), Geoapify through a proxy (1.5.1); own Photon instance before release.
 - Replace the shared community routing server before release.

@@ -11,7 +11,7 @@ import { planRoute } from '@/features/navigation/routePlanner';
 import { navigationSession } from '@/features/navigation/session';
 import { LOCATION_ACTION, LOCATION_MESSAGE, useDeviceLocation } from '@/hooks/useDeviceLocation';
 import { t } from '@/i18n';
-import { deviceLocation } from '@/services';
+import { deviceLocation, tripKeeper } from '@/services';
 import { useNavigation } from '@/store/navigationStore';
 import { useSettings } from '@/store/settingsStore';
 import { colors, radius, spacing } from '@/theme';
@@ -24,6 +24,7 @@ const SHEET_HEIGHT = 380;
 async function startTrip(route: NavigationRoute, simulate: boolean, wanted: () => boolean): Promise<'started' | 'permission' | 'failed'> {
   try {
     if (!simulate && (await deviceLocation.checkPermission()) !== 'granted') return 'permission';
+    await tripKeeper.prepare();
     if (!wanted()) return 'failed';
     await navigationSession.start(route, simulate);
     return 'started';
@@ -166,7 +167,7 @@ export default function RoutePreviewScreen() {
         ) : location && locationProblem ? (
           <Text style={styles.note}>{t(LOCATION_MESSAGE[locationProblem])}</Text>
         ) : (
-          <Text style={styles.note}>{t('screenOnlyNote')}</Text>
+          <Text style={styles.note}>{t(tripKeeper.supported ? 'lockedNote' : 'screenOnlyNote')}</Text>
         )}
 
         {locationProblem ? (

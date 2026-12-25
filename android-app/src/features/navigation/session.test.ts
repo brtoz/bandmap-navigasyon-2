@@ -15,6 +15,9 @@ const mocks = vi.hoisted(() => ({
   estimate: vi.fn(),
   send: vi.fn(),
   connect: vi.fn(),
+  keep: vi.fn(),
+  notice: vi.fn(),
+  release: vi.fn(),
   status: 'connected',
   autoReroute: true,
 }));
@@ -25,6 +28,7 @@ vi.mock('@/services', () => ({
   deviceLocation: { watch: mocks.watch },
   routing: { getRoutes: mocks.getRoutes },
   speedLimitEstimates: { estimate: mocks.estimate },
+  tripKeeper: { start: mocks.keep, update: mocks.notice, stop: mocks.release },
 }));
 vi.mock('@/store/settingsStore', () => ({
   useSettings: { getState: () => ({ navigation: { ...DEFAULT_NAVIGATION_SETTINGS, autoReroute: mocks.autoReroute }, bandDisplay: DEFAULT_BAND_DISPLAY_SETTINGS }) },
@@ -348,5 +352,40 @@ describe('the band', () => {
     await fix(60);
     await fix(70);
     expect(navMessages().at(-1)?.vib).toBeUndefined();
+  });
+});
+
+describe('a trip with the phone locked', () => {
+  it('is kept going from the start, with the next turn on the lock screen', async () => {
+    const started = navigationSession.start(east('a'), false);
+    expect(mocks.keep).toHaveBeenCalledOnce();
+    await started;
+    await fix(500);
+    const { title, text } = mocks.notice.mock.lastCall![0];
+    expect(title).toMatch(/1[.,]5 km · /);
+    expect(text).toMatch(/\d\d:\d\d$/);
+  });
+
+  it('ends completely from the notification', async () => {
+    await navigationSession.start(east('a'), false);
+    await fix(100);
+    mocks.release.mockClear();
+    mocks.keep.mock.lastCall![1]();
+    expect(mocks.release).toHaveBeenCalled();
+    expect(mocks.watchers.size).toBe(0);
+    expect(nav().activeRoute).toBeNull();
+    expect(messages().at(-1)?.t).toBe('stop');
+  });
+
+  it('lets the phone rest a minute after arrival', async () => {
+    await navigationSession.start(east('a'), false);
+    for (const along of [0, 400, 800, 1200, 1600, 1900, 1995]) await fix(along);
+    expect(nav().nav?.status).toBe('arrived');
+    mocks.release.mockClear();
+    await vi.advanceTimersByTimeAsync(50_000);
+    expect(mocks.release).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(11_000);
+    expect(mocks.release).toHaveBeenCalledOnce();
+    expect(nav().nav?.status).toBe('arrived');
   });
 });

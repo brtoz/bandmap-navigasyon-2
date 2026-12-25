@@ -11,9 +11,12 @@ const expoLocation = vi.hoisted(() => ({
   requestForegroundPermissionsAsync: vi.fn(),
   getLastKnownPositionAsync: vi.fn(),
   getCurrentPositionAsync: vi.fn(),
+  enableNetworkProviderAsync: vi.fn(),
   Accuracy: { Balanced: 3, BestForNavigation: 6 },
 }));
 vi.mock('expo-location', () => expoLocation);
+const trip = vi.hoisted(() => ({ watch: vi.fn(), unwatch: vi.fn(), addListener: vi.fn(), removed: vi.fn() }));
+vi.mock('../trip/tripService', () => ({ tripNative: trip }));
 
 const FIX: LocationData = { lat: 41, lng: 29, timestamp: 1 };
 
@@ -83,5 +86,35 @@ describe('DeviceLocationProvider', () => {
     expoLocation.getCurrentPositionAsync.mockRejectedValue(new Error('location is off'));
     expect(await device.getCurrent(false)).toBeNull();
     expect(expoLocation.getCurrentPositionAsync).toHaveBeenCalledWith(expect.objectContaining({ mayShowUserSettingsDialog: false }));
+  });
+
+  describe('watching during a trip', () => {
+    beforeEach(() => {
+      trip.addListener.mockReturnValue({ remove: trip.removed });
+      trip.unwatch.mockResolvedValue(undefined);
+      trip.watch.mockResolvedValue(true);
+      expoLocation.enableNetworkProviderAsync.mockResolvedValue(undefined);
+    });
+
+    it('takes fixes from the service that outlives the screen, until removed', async () => {
+      const fixes: LocationData[] = [];
+      const watch = await device.watch((fix) => fixes.push(fix), () => {});
+      const emit = trip.addListener.mock.calls[0][1];
+      emit({ latitude: 41, longitude: 29, timestamp: 5, accuracy: 4, heading: 90, speed: 10 });
+      emit({ latitude: 41, longitude: 29, timestamp: 6, accuracy: null, heading: null, speed: null });
+      expect(fixes).toEqual([{ lat: 41, lng: 29, timestamp: 5, accuracy: 4, heading: 90, speed: 10 }, { lat: 41, lng: 29, timestamp: 6 }]);
+      watch.remove();
+      expect(trip.removed).toHaveBeenCalledOnce();
+      expect(trip.unwatch).toHaveBeenCalledOnce();
+    });
+
+    it('fails, leaving no listener, when location stays off or is refused', async () => {
+      expoLocation.enableNetworkProviderAsync.mockRejectedValueOnce(new Error('declined'));
+      await expect(device.watch(() => {}, () => {})).rejects.toThrow('declined');
+      expect(trip.addListener).not.toHaveBeenCalled();
+      trip.watch.mockRejectedValueOnce(new Error('refused'));
+      await expect(device.watch(() => {}, () => {})).rejects.toThrow('refused');
+      expect(trip.removed).toHaveBeenCalledOnce();
+    });
   });
 });

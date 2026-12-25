@@ -1,0 +1,22 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.bandmap'
+version = '0.1.0'
+
+android {
+  namespace "com.bandmap.trip"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+}
+
+dependencies {
+  implementation 'com.facebook.react:react-android'
+  implementation 'androidx.core:core-ktx:1.17.0'
+  // The same version as expo-location.
+  implementation 'com.google.android.gms:play-services-location:21.0.1'
+}

@@ -9,6 +9,7 @@ import { MapView } from '@/components/MapView';
 import type { MapCamera } from '@/components/MapView.types';
 import { Icon, PrimaryButton } from '@/components/ui';
 import { useGlide } from '@/hooks/useGlide';
+import { useVisibleNavigation } from '@/hooks/useVisibleNavigation';
 import { BAND_LABEL, useBandConnection } from '@/hooks/useBandConnection';
 import { MAP } from '@/config';
 import { navigationSession } from '@/features/navigation/session';
@@ -44,11 +45,11 @@ function endTrip() {
 
 export default function NavigateScreen() {
   const insets = useSafeAreaInsets();
-  const nav = useNavigation((s) => s.nav);
-  const route = useNavigation((s) => s.activeRoute);
-  const location = useNavigation((s) => s.location);
-  const rerouting = useNavigation((s) => s.rerouting);
-  const rerouteFailed = useNavigation((s) => s.rerouteFailed);
+  const nav = useVisibleNavigation((s) => s.nav);
+  const route = useVisibleNavigation((s) => s.activeRoute);
+  const location = useVisibleNavigation((s) => s.location);
+  const rerouting = useVisibleNavigation((s) => s.rerouting);
+  const rerouteFailed = useVisibleNavigation((s) => s.rerouteFailed);
   const autoReroute = useSettings((s) => s.navigation.autoReroute);
   const keepScreenOn = useSettings((s) => s.navigation.keepScreenOn);
   const bandStatus = useBandConnection().status;

@@ -73,7 +73,7 @@ import interconnect from '@system.interconnect'
 import vibrator from '@system.vibrator'
 import brightness from '@system.brightness'
 
-const VERSION = '1.6.1'
+const VERSION = '1.7.0'
 
 const ARROWS = {
   depart: '/common/img/m_straight.png',

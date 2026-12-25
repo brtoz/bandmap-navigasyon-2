@@ -46,6 +46,7 @@ Telefon (uygulamanın tarayıcı sürümünden ekran görüntüleri):
 - Araba rotasında hız sınırı: haritada kayıtlı sınır **kırmızı halkalı** levhayla, kayıtlı olmayan yolda o yol türünün olağan sınırı **gri halkalı ve "tahmini"** yazısıyla gösterilir. Sınır 3 km/sa'ten fazla aşılınca hız kırmızı (tahminde turuncu) olur
 - Haritada arazi gölgesi (ayarlardan kapatılabilir)
 - Rotadan çıkınca otomatik yeniden rota
+- Telefon kilitliyken ya da başka bir uygulama açıkken de sürer; sıradaki dönüş bildirimde yazar
 - Hareket etmeden denemek için yolculuk simülasyonu
 - Bileklik uygulamasını bilekliğe BandMap'in içinden kurma (yeni; aşağıdaki [Durum](#durum) bölümüne bakın)
 - Türkçe arayüz (cihaz İngilizce ise İngilizce), metrik birimler
@@ -70,7 +71,7 @@ Telefon (uygulamanın tarayıcı sürümünden ekran görüntüleri):
 | BandMap içinden bileklik kurulumu (1.6.0) | Global Smart Band 11'de çalıştı (1.6.1, bir Xiaomi telefonla). Başka telefon markalarında denenmedi |
 | Bağlantı kesilince uyarı, varış ekranı, ekranın kendiliğinden kapanması | Gerçek bir yolculukta bileklikte çalıştı (1.6.1) |
 | Dokunarak ekran değiştirme, kaydırarak çıkış | Bileklikte çalışıyor (1.6.1) |
-| Arka planda navigasyon | Yok. Navigasyon yalnızca uygulama ekrandayken çalışıyor |
+| Telefon kilitliyken navigasyon (1.7.0) | Testlerle doğrulandı; gerçek bir telefonda henüz denenmedi |
 | Arama ve rota | Photon araması telefonda çalıştı. Geoapify araması (aracı üzerinden) ve Valhalla rotası canlı sunuculara karşı doğrulandı |
 | Hız sınırı levhası | Gerçek telefonda görüldü |
 | Akıcı ve eşzamanlı harita, iki satırlı yazılar | Gerçek bir yolculukta telefonda ve bileklikte çalıştı (1.6.1) |
@@ -238,6 +239,10 @@ Geoapify dışında hiçbiri hesap ya da anahtar istemez; uygulamada **Ayarlar �
 
 ## Bilinen sınırlar
 
+- Kilitli telefonda navigasyon için bildirimdeki **Bitir**'e basana ya da varana kadar GPS açık kalır; bu pil harcar.
+  Uygulamayı son uygulamalar listesinden kaydırıp kapatmak yolculuğu bitirir. Xiaomi telefonlar arka plandaki
+  uygulamaları durdurabilir: navigasyon kesilirse BandMap ve Mi Fitness için **Uygulama bilgileri → Pil tasarrufu →
+  Kısıtlama yok** seçin.
 - Photon ve Valhalla'nın kullanılan sunucuları paylaşımlı topluluk sunucularıdır: az kullanım içindir,
   kesintisiz çalışma sözü yoktur (Valhalla ve OSRM için toplam en fazla saniyede bir istek). Yayın öncesi kendi sunucunuzla
   değiştirilmelidir; adresler `android-app/src/config/index.ts` içindedir.

@@ -6,6 +6,8 @@ import { deviceLocation } from '@/services';
 import { locate, type LocateReason, type LocationStatus } from '@/services/location/locate';
 import { useNavigation } from '@/store/navigationStore';
 
+import { useVisibleNavigation } from './useVisibleNavigation';
+
 type LocationProblem = Exclude<LocationStatus, 'ready'>;
 
 /** Message for each reason why there is no usable location. */
@@ -27,7 +29,7 @@ export const LOCATION_ACTION: Record<Exclude<LocationProblem, 'locating'>, Strin
 
 /** Keeps the store's `location` filled with a current fix and reports why it is missing. */
 export function useDeviceLocation() {
-  const location = useNavigation((s) => s.location);
+  const location = useVisibleNavigation((s) => s.location);
   const [status, setStatus] = useState<LocationStatus>(location ? 'ready' : 'locating');
   const busy = useRef(false);
   const mounted = useRef(true);

@@ -9,6 +9,7 @@ android-app/src
         ▼                    ▼
      store/  ◄──────────  services/  (routing, geocoding, location, band: interfaces + adapters)
 
+android-app/modules/trip-service Kotlin module: keeps a trip going while the phone is locked
 android-app/modules/band-link   Kotlin module: Xiaomi's SDK, through Mi Fitness, to the band;
                                 the installer for the band app, straight over Bluetooth
 band-app/                       Vela JS app on the band (display, vibration)
@@ -136,6 +137,21 @@ Rules:
 **Status: worked on the owner's global Band 11 with a Xiaomi phone (1.6.1).** Not known: other phone
 brands, and whether force-stopping Mi Fitness
 always frees the band on Xiaomi phones, where a system app may hold the connection.
+
+## Navigation with the phone locked
+
+The trip itself stays in JavaScript (`NavigationSession`). `modules/trip-service` removes the three things
+that would stop it once the app leaves the screen:
+
+- **Location.** expo-location ends its watch in the background. The module has its own watch on the
+  same Google location provider, and a foreground service of type `location` keeps the fixes coming.
+- **Timers.** React Native stops `setTimeout` and `setInterval` in the background unless a headless task
+  is active, so an empty one runs during the trip. Band heartbeats and request timeouts depend on it.
+- **Sleep.** A partial wake lock, for 12 hours at most.
+
+The service starts only from the open app, so `ACCESS_BACKGROUND_LOCATION` is not requested. The
+notification shows the next turn and can end the trip; swiping the app away ends it too. A minute after
+arrival the service stops. Refusing notifications only hides the notification. **Not yet tried on a phone.**
 
 ## Data sources
 
